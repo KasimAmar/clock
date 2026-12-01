@@ -178,7 +178,7 @@
       width: 220vmax;
       height: 220vmax;
       transform: translate(-50%, -50%) rotate(0deg);
-      transition: transform 0.35s linear;
+      transition: transform 0.3s ease-out;
       z-index: 1;
     }
 
@@ -187,16 +187,15 @@
       height: 100%;
     }
 
-    .center-arrow {
-      position: absolute;
-      top: 50%;
-      left: 50%;
+    /* Маркер автомобиля внутри Leaflet */
+    .car-marker-wrap {
       width: 44px;
       height: 44px;
-      transform: translate(-50%, -50%);
-      z-index: 500;
-      pointer-events: none;
-      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s linear;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
     }
 
     .search-box {
@@ -467,10 +466,6 @@
       <div id="map"></div>
     </div>
 
-    <svg class="center-arrow" viewBox="0 0 48 48">
-      <polygon points="24,4 40,42 24,33 8,42" fill="#2563eb" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
-    </svg>
-
     <div class="search-box">
       <div class="search-input-row">
         <span>🔍</span>
@@ -488,7 +483,7 @@
       </div>
       <button class="ctrl-btn active" id="btn-voice" title="Голосовые подсказки">🔊</button>
       <button class="ctrl-btn active" id="btn-rotate" title="Поворот карты по курсу">🧭</button>
-      <button class="ctrl-btn" id="btn-center" title="Центрировать на авто">🎯</button>
+      <button class="ctrl-btn active" id="btn-center" title="Следовать за авто">🎯</button>
     </div>
 
     <div class="keyboard" id="virtual-kb"></div>
@@ -508,7 +503,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // --- 1. ЧАСЫ И ПОГОДА ---
   let userLat = 53.9006, userLon = 27.5590;
   let userTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Minsk';
 
@@ -541,9 +535,21 @@
     }
   }
 
-  // --- 2. НАВИГАТОР С ПРИВЯЗКОЙ К МАРШРУТУ И ВРАЩЕНИЕМ ---
   const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([userLat, userLon], 16);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+  // Реальный GPS-маркер стрелки внутри карты
+  const carIcon = L.divIcon({
+    className: '',
+    html: `<div class="car-marker-wrap" id="car-arrow-icon">
+             <svg width="42" height="42" viewBox="0 0 48 48">
+               <polygon points="24,4 40,42 24,33 8,42" fill="#2563eb" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+             </svg>
+           </div>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22]
+  });
+  const carMarker = L.marker([userLat, userLon], { icon: carIcon, zIndexOffset: 1000 }).addTo(map);
 
   let routeCoords = [];
   let routePolyline = null;
@@ -551,8 +557,20 @@
   let destLatLng = null;
   let isNavigating = false;
   let autoRotate = true;
+  let followMode = true;
   let voiceEnabled = true;
   let currentBearing = 0;
+
+  // При ручном сдвиге карты ставим слежение на паузу, чтобы карта не вырывалась
+  map.on('dragstart', () => {
+    followMode = false;
+    document.getElementById('btn-center').classList.remove('active');
+  });
+
+  function setFollowMode(enabled) {
+    followMode = enabled;
+    document.getElementById('btn-center').classList.toggle('active', enabled);
+  }
 
   function calcBearing(lat1, lon1, lat2, lon2) {
     const toRad = d => d * Math.PI / 180;
@@ -591,10 +609,28 @@
     return { point: bestPoint, dist: minDist, index: bestIndex, bearing: segBearing };
   }
 
-  function applyMapRotation(bearing) {
+  // Обновление позиции стрелки на карте и поворота подложки
+  function updateCarAndCamera(lat, lon, bearing) {
     currentBearing = bearing;
+    carMarker.setLatLng([lat, lon]);
+
+    // Стрелка всегда повернута строго вдоль курса/линии маршрута на карте
+    const arrowEl = document.getElementById('car-arrow-icon');
+    if (arrowEl) {
+      arrowEl.style.transform = `rotate(${bearing}deg)`;
+    }
+
+    // Поворот контейнера карты только если включено автоследование и вращение
     const wrapper = document.getElementById('map-wrapper');
-    wrapper.style.transform = `translate(-50%, -50%) rotate(${autoRotate ? -bearing : 0}deg)`;
+    if (followMode && autoRotate) {
+      wrapper.style.transform = `translate(-50%, -50%) rotate(${-bearing}deg)`;
+    } else if (!autoRotate) {
+      wrapper.style.transform = `translate(-50%, -50%) rotate(0deg)`;
+    }
+
+    if (followMode) {
+      map.setView([lat, lon], map.getZoom(), { animate: false });
+    }
   }
 
   function speak(text) {
@@ -630,8 +666,8 @@
 
       if (routeCoords.length >= 2) {
         const startBearing = calcBearing(routeCoords[0][0], routeCoords[0][1], routeCoords[1][0], routeCoords[1][1]);
-        map.setView(routeCoords[0], 17, { animate: false });
-        applyMapRotation(startBearing);
+        setFollowMode(true);
+        updateCarAndCamera(routeCoords[0][0], routeCoords[0][1], startBearing);
       }
     } catch (e) {
       document.getElementById('nav-status').textContent = 'Ошибка построения маршрута';
@@ -654,8 +690,7 @@
         if (snapped && snapped.dist < 40) {
           const remaining = [snapped.point, ...routeCoords.slice(snapped.index + 1)];
           routePolyline.setLatLngs(remaining);
-          map.setView(snapped.point, 17, { animate: false });
-          applyMapRotation(snapped.bearing);
+          updateCarAndCamera(snapped.point[0], snapped.point[1], snapped.bearing);
           document.getElementById('nav-status').textContent = '● Ведение по маршруту';
         } else if (snapped && snapped.dist >= 40 && destLatLng) {
           document.getElementById('nav-status').textContent = 'Перестроение маршрута...';
@@ -663,10 +698,8 @@
           buildRoute(destLatLng[0], destLatLng[1]);
         }
       } else {
-        map.setView([userLat, userLon], map.getZoom(), { animate: false });
-        if (heading !== null && !isNaN(heading) && kmh > 3) {
-          applyMapRotation(heading);
-        }
+        const nextBearing = (heading !== null && !isNaN(heading) && kmh > 3) ? heading : currentBearing;
+        updateCarAndCamera(userLat, userLon, nextBearing);
         document.getElementById('nav-status').textContent = '● GPS активен';
       }
     }, () => {
@@ -682,10 +715,11 @@
     if (!routeCoords.length) return;
     isNavigating = true;
     autoRotate = true;
+    setFollowMode(true);
     document.getElementById('btn-rotate').classList.add('active');
     const b = calcBearing(routeCoords[0][0], routeCoords[0][1], routeCoords[1][0], routeCoords[1][1]);
-    map.setView(routeCoords[0], 17, { animate: false });
-    applyMapRotation(b);
+    map.setZoom(17);
+    updateCarAndCamera(routeCoords[0][0], routeCoords[0][1], b);
     document.getElementById('nav-status').textContent = '● Ведение по маршруту запущено';
     speak('Маршрут построен. Поехали!');
   };
@@ -699,7 +733,8 @@
     document.getElementById('stat-dist').textContent = '—';
     document.getElementById('stat-time').textContent = '—';
     document.getElementById('nav-status').textContent = '● Маршрут сброшен';
-    applyMapRotation(0);
+    setFollowMode(true);
+    updateCarAndCamera(userLat, userLon, 0);
   };
 
   document.getElementById('btn-yandex').onclick = () => {
@@ -712,7 +747,8 @@
   document.getElementById('btn-rotate').onclick = function () {
     autoRotate = !autoRotate;
     this.classList.toggle('active', autoRotate);
-    applyMapRotation(currentBearing);
+    const pos = carMarker.getLatLng();
+    updateCarAndCamera(pos.lat, pos.lng, currentBearing);
   };
 
   document.getElementById('btn-voice').onclick = function () {
@@ -721,10 +757,12 @@
   };
 
   document.getElementById('btn-center').onclick = () => {
-    map.setView([userLat, userLon], 17);
+    setFollowMode(true);
+    map.setZoom(17);
+    const pos = carMarker.getLatLng();
+    updateCarAndCamera(pos.lat, pos.lng, currentBearing);
   };
 
-  // --- 3. ПОИСК АДРЕСА И ВИРТУАЛЬНАЯ КЛАВИАТУРА ---
   const input = document.getElementById('address-input');
   const clearBtn = document.getElementById('clear-search');
   const sugBox = document.getElementById('suggestions');
