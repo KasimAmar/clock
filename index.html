@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Виджет часов</title>
+  <style>
+    :root {
+      --bg-page: #f0f2f5;
+      --bg-card: #ffffff;
+      --border-card: #e5e7eb;
+      --text-primary: #1f2937;
+      --text-secondary: #374151;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    /* Карточка виджета идентичного размера (340x268 как в пропорциях) */
+    .clock-widget {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 28px;
+      padding: 24px 28px;
+      width: 100%;
+      max-width: 340px;
+      min-height: 268px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    .clock-time {
+      font-size: 76px;
+      font-weight: 400;
+      letter-spacing: -2px;
+      line-height: 1.05;
+      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-colon {
+      display: inline-block;
+      transition: opacity 0.2s ease;
+    }
+
+    .clock-colon.dim {
+      opacity: 0.35;
+    }
+
+    .clock-date {
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      line-height: 1.3;
+    }
+  </style>
+</head>
+<body>
+
+  <main id="app" class="clock-widget">
+    <div class="clock-time" id="clock-time">
+      <span id="hours">--</span><span class="clock-colon" id="colon">:</span><span id="minutes">--</span>
+    </div>
+    <div class="clock-date" id="clock-date">Загрузка...</div>
+  </main>
+
+  <script>
+    const CONFIG = {
+      defaultTimezone: 'Europe/Minsk',
+      cacheKey: 'pwa_clock_tz_cache'
+    };
+
+    let activeTimezone = localStorage.getItem(CONFIG.cacheKey) || Intl.DateTimeFormat().resolvedOptions().timeZone || CONFIG.defaultTimezone;
+
+    // Определение часового пояса по геолокации через Open-Meteo
+    async function detectTimezoneByGeo() {
+      if (!('geolocation' in navigator)) return;
+
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          try {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m&timezone=auto`;
+            const response = await fetch(url);
+            if (!response.ok) return;
+            const data = await response.json();
+            if (data && data.timezone) {
+              activeTimezone = data.timezone;
+              localStorage.setItem(CONFIG.cacheKey, activeTimezone);
+              updateClock();
+            }
+          } catch (err) {
+            console.warn('Не удалось определить часовой пояс по сети, используется системный/кэш:', err);
+          }
+        },
+        (err) => {
+          console.warn('Геолокация недоступна или запрещена:', err.message);
+        },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
+      );
+    }
+
+    // Обновление времени и даты в нужном часовом поясе
+    function updateClock() {
+      const now = new Date();
+
+      try {
+        // Форматируем часы и минуты строго для activeTimezone
+        const timeFormatter = new Intl.DateTimeFormat('ru-RU', {
+          timeZone: activeTimezone,
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+
+        const parts = timeFormatter.formatToParts(now);
+        const hours = parts.find(p => p.type === 'hour')?.value || '00';
+        const minutes = parts.find(p => p.type === 'minute')?.value || '00';
+
+        document.getElementById('hours').textContent = hours;
+        document.getElementById('minutes').textContent = minutes;
+
+        // Плавное мигание двоеточия каждую секунду
+        const colonEl = document.getElementById('colon');
+        if (now.getSeconds() % 2 === 1) {
+          colonEl.classList.add('dim');
+        } else {
+          colonEl.classList.remove('dim');
+        }
+
+        // Форматируем дату: "Вторник, 17 ноября"
+        const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
+          timeZone: activeTimezone,
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long'
+        });
+
+        let formattedDate = dateFormatter.format(now);
+        // Делаем первую букву заглавной ("вторник, 17 ноября" -> "Вторник, 17 ноября")
+        formattedDate = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+
+        document.getElementById('clock-date').textContent = formattedDate;
+      } catch (e) {
+        // Резервный вариант при некорректной таймзоне
+        activeTimezone = CONFIG.defaultTimezone;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(updateClock, 1000);
+      detectTimezoneByGeo();
+    });
+  </script>
+</body>
+</html>
