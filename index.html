@@ -169,6 +169,7 @@
       position: relative;
       overflow: hidden;
       height: 100%;
+      touch-action: none;
     }
 
     #map-wrapper {
@@ -178,7 +179,7 @@
       width: 220vmax;
       height: 220vmax;
       transform: translate(-50%, -50%) rotate(0deg);
-      transition: transform 0.3s ease-out;
+      transition: transform 0.25s ease-out;
       z-index: 1;
     }
 
@@ -187,15 +188,20 @@
       height: 100%;
     }
 
-    /* Маркер автомобиля внутри Leaflet */
     .car-marker-wrap {
       width: 44px;
       height: 44px;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.2s linear;
+      pointer-events: none;
+    }
+
+    .car-arrow-svg {
+      width: 40px;
+      height: 40px;
       filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+      transition: transform 0.2s linear;
     }
 
     .search-box {
@@ -535,20 +541,25 @@
     }
   }
 
-  const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([userLat, userLon], 16);
+  // Отключаем стандартный dragging у Leaflet, чтобы реализовать собственный с учетом угла поворота
+  const map = L.map('map', {
+    zoomControl: false,
+    attributionControl: false,
+    dragging: false,
+    tap: false
+  }).setView([userLat, userLon], 16);
+
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
 
-  // Реальный GPS-маркер стрелки внутри карты
   const carIcon = L.divIcon({
-    className: '',
-    html: `<div class="car-marker-wrap" id="car-arrow-icon">
-             <svg width="42" height="42" viewBox="0 0 48 48">
-               <polygon points="24,4 40,42 24,33 8,42" fill="#2563eb" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
-             </svg>
-           </div>`,
+    className: 'car-marker-wrap',
     iconSize: [44, 44],
-    iconAnchor: [22, 22]
+    iconAnchor: [22, 22],
+    html: `<svg id="car-arrow-svg" class="car-arrow-svg" viewBox="0 0 48 48">
+             <polygon points="24,4 40,42 24,33 8,42" fill="#2563eb" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+           </svg>`
   });
+
   const carMarker = L.marker([userLat, userLon], { icon: carIcon, zIndexOffset: 1000 }).addTo(map);
 
   let routeCoords = [];
@@ -561,16 +572,65 @@
   let voiceEnabled = true;
   let currentBearing = 0;
 
-  // При ручном сдвиге карты ставим слежение на паузу, чтобы карта не вырывалась
-  map.on('dragstart', () => {
-    followMode = false;
-    document.getElementById('btn-center').classList.remove('active');
+  // Пользовательский скролл (перетаскивание) с компенсацией угла поворота карты
+  const mapWrapper = document.getElementById('map-wrapper');
+  let isDragging = false;
+  let dragStartX = 0, dragStartY = 0;
+  let dragMoved = false;
+
+  mapWrapper.addEventListener('pointerdown', e => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    isDragging = true;
+    dragMoved = false;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    mapWrapper.setPointerCapture(e.pointerId);
   });
 
-  function setFollowMode(enabled) {
-    followMode = enabled;
-    document.getElementById('btn-center').classList.toggle('active', enabled);
-  }
+  mapWrapper.addEventListener('pointermove', e => {
+    if (!isDragging) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (Math.hypot(dx, dy) > 4) {
+      dragMoved = true;
+      if (followMode) {
+        followMode = false;
+        document.getElementById('btn-center').classList.remove('active');
+      }
+    }
+    if (!dragMoved) return;
+
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+
+    // Поворачиваем вектор движения пальца в локальную систему координат повернутой карты
+    const appliedAngle = autoRotate ? -currentBearing : 0;
+    const rad = (-appliedAngle * Math.PI) / 180;
+    const mapDx = dx * Math.cos(rad) - dy * Math.sin(rad);
+    const mapDy = dx * Math.sin(rad) + dy * Math.cos(rad);
+
+    map.panBy([-mapDx, -mapDy], { animate: false });
+  });
+
+  mapWrapper.addEventListener('pointerup', e => {
+    if (!isDragging) return;
+    isDragging = false;
+    mapWrapper.releasePointerCapture(e.pointerId);
+    // Если был короткий тап без сдвига — строим маршрут в эту точку
+    if (!dragMoved) {
+      const rect = map.getContainer().getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const vx = e.clientX - centerX;
+      const vy = e.clientY - centerY;
+      const appliedAngle = autoRotate ? -currentBearing : 0;
+      const rad = (-appliedAngle * Math.PI) / 180;
+      const localX = rect.width / 2 + (vx * Math.cos(rad) - vy * Math.sin(rad));
+      const localY = rect.height / 2 + (vx * Math.sin(rad) + vy * Math.cos(rad));
+      const latlng = map.containerPointToLatLng([localX, localY]);
+      buildRoute(latlng.lat, latlng.lng);
+    }
+  });
 
   function calcBearing(lat1, lon1, lat2, lon2) {
     const toRad = d => d * Math.PI / 180;
@@ -609,27 +669,16 @@
     return { point: bestPoint, dist: minDist, index: bestIndex, bearing: segBearing };
   }
 
-  // Обновление позиции стрелки на карте и поворота подложки
-  function updateCarAndCamera(lat, lon, bearing) {
+  function updateOrientation(bearing) {
     currentBearing = bearing;
-    carMarker.setLatLng([lat, lon]);
-
-    // Стрелка всегда повернута строго вдоль курса/линии маршрута на карте
-    const arrowEl = document.getElementById('car-arrow-icon');
-    if (arrowEl) {
-      arrowEl.style.transform = `rotate(${bearing}deg)`;
-    }
-
-    // Поворот контейнера карты только если включено автоследование и вращение
     const wrapper = document.getElementById('map-wrapper');
-    if (followMode && autoRotate) {
+    const arrowSvg = document.getElementById('car-arrow-svg');
+    if (autoRotate) {
       wrapper.style.transform = `translate(-50%, -50%) rotate(${-bearing}deg)`;
-    } else if (!autoRotate) {
+      if (arrowSvg) arrowSvg.style.transform = `rotate(${bearing}deg)`;
+    } else {
       wrapper.style.transform = `translate(-50%, -50%) rotate(0deg)`;
-    }
-
-    if (followMode) {
-      map.setView([lat, lon], map.getZoom(), { animate: false });
+      if (arrowSvg) arrowSvg.style.transform = `rotate(${bearing}deg)`;
     }
   }
 
@@ -666,15 +715,16 @@
 
       if (routeCoords.length >= 2) {
         const startBearing = calcBearing(routeCoords[0][0], routeCoords[0][1], routeCoords[1][0], routeCoords[1][1]);
-        setFollowMode(true);
-        updateCarAndCamera(routeCoords[0][0], routeCoords[0][1], startBearing);
+        carMarker.setLatLng(routeCoords[0]);
+        followMode = true;
+        document.getElementById('btn-center').classList.add('active');
+        map.setView(routeCoords[0], 17, { animate: false });
+        updateOrientation(startBearing);
       }
     } catch (e) {
       document.getElementById('nav-status').textContent = 'Ошибка построения маршрута';
     }
   }
-
-  map.on('click', e => buildRoute(e.latlng.lat, e.latlng.lng));
 
   if ('geolocation' in navigator) {
     navigator.geolocation.watchPosition(pos => {
@@ -690,7 +740,11 @@
         if (snapped && snapped.dist < 40) {
           const remaining = [snapped.point, ...routeCoords.slice(snapped.index + 1)];
           routePolyline.setLatLngs(remaining);
-          updateCarAndCamera(snapped.point[0], snapped.point[1], snapped.bearing);
+          carMarker.setLatLng(snapped.point);
+          updateOrientation(snapped.bearing);
+          if (followMode) {
+            map.setView(snapped.point, map.getZoom(), { animate: false });
+          }
           document.getElementById('nav-status').textContent = '● Ведение по маршруту';
         } else if (snapped && snapped.dist >= 40 && destLatLng) {
           document.getElementById('nav-status').textContent = 'Перестроение маршрута...';
@@ -698,8 +752,13 @@
           buildRoute(destLatLng[0], destLatLng[1]);
         }
       } else {
-        const nextBearing = (heading !== null && !isNaN(heading) && kmh > 3) ? heading : currentBearing;
-        updateCarAndCamera(userLat, userLon, nextBearing);
+        carMarker.setLatLng([userLat, userLon]);
+        if (heading !== null && !isNaN(heading) && kmh > 3) {
+          updateOrientation(heading);
+        }
+        if (followMode) {
+          map.setView([userLat, userLon], map.getZoom(), { animate: false });
+        }
         document.getElementById('nav-status').textContent = '● GPS активен';
       }
     }, () => {
@@ -715,11 +774,13 @@
     if (!routeCoords.length) return;
     isNavigating = true;
     autoRotate = true;
-    setFollowMode(true);
+    followMode = true;
     document.getElementById('btn-rotate').classList.add('active');
+    document.getElementById('btn-center').classList.add('active');
     const b = calcBearing(routeCoords[0][0], routeCoords[0][1], routeCoords[1][0], routeCoords[1][1]);
-    map.setZoom(17);
-    updateCarAndCamera(routeCoords[0][0], routeCoords[0][1], b);
+    carMarker.setLatLng(routeCoords[0]);
+    map.setView(routeCoords[0], 17, { animate: false });
+    updateOrientation(b);
     document.getElementById('nav-status').textContent = '● Ведение по маршруту запущено';
     speak('Маршрут построен. Поехали!');
   };
@@ -733,8 +794,8 @@
     document.getElementById('stat-dist').textContent = '—';
     document.getElementById('stat-time').textContent = '—';
     document.getElementById('nav-status').textContent = '● Маршрут сброшен';
-    setFollowMode(true);
-    updateCarAndCamera(userLat, userLon, 0);
+    carMarker.setLatLng([userLat, userLon]);
+    updateOrientation(0);
   };
 
   document.getElementById('btn-yandex').onclick = () => {
@@ -747,8 +808,7 @@
   document.getElementById('btn-rotate').onclick = function () {
     autoRotate = !autoRotate;
     this.classList.toggle('active', autoRotate);
-    const pos = carMarker.getLatLng();
-    updateCarAndCamera(pos.lat, pos.lng, currentBearing);
+    updateOrientation(currentBearing);
   };
 
   document.getElementById('btn-voice').onclick = function () {
@@ -756,11 +816,10 @@
     this.classList.toggle('active', voiceEnabled);
   };
 
-  document.getElementById('btn-center').onclick = () => {
-    setFollowMode(true);
-    map.setZoom(17);
-    const pos = carMarker.getLatLng();
-    updateCarAndCamera(pos.lat, pos.lng, currentBearing);
+  document.getElementById('btn-center').onclick = function () {
+    followMode = true;
+    this.classList.add('active');
+    map.setView(carMarker.getLatLng(), 17);
   };
 
   const input = document.getElementById('address-input');
