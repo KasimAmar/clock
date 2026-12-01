@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Автомобильный дашборд PWA</title>
+  <title>Автомобильный портал — Дашборд PWA</title>
+  <!-- Leaflet CSS для карты OpenStreetMap -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
     :root {
-      --bg-page: #f3f5f8;
-      --bg-sidebar: #e3efff;
+      --bg-app: #f3f5f8;
+      --bg-dock: #e6eefc;
+      --dock-btn: #ffffff;
+      --dock-btn-active: #2f80ed;
       --bg-card: #ffffff;
       --border-card: #e5e7eb;
       --text-primary: #1f2937;
@@ -17,66 +20,65 @@
       --accent-blue: #2563eb;
       --accent-green: #10b981;
       --accent-sun: #f59e0b;
-      --accent-moon: #9ca3af;
-      --gap-grid: clamp(8px, 0.8vw, 14px);
-      --radius-card: clamp(16px, 1.4vw, 26px);
+      --accent-yandex: #fc3f1d;
+      --accent-yandex-bg: #ffdb4d;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
+      width: 100%;
       height: 100svh;
-      width: 100vw;
       overflow: hidden;
+      background-color: var(--bg-app);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg-page);
       color: var(--text-primary);
     }
 
     /* Основная сетка дашборда */
-    .dashboard {
+    .dashboard-shell {
       display: grid;
       grid-template-columns: 4.5% 36% 1fr;
-      gap: var(--gap-grid);
-      height: 100svh;
+      gap: 12px;
       width: 100%;
-      padding: var(--gap-grid);
+      height: 100svh;
+      padding: 12px;
     }
 
-    /* Левая боковая панель */
-    .sidebar {
-      background-color: var(--bg-sidebar);
-      border-radius: var(--radius-card);
+    /* 1. Левая боковая панель (Dock) */
+    .side-dock {
+      background: var(--bg-dock);
+      border-radius: 22px;
+      padding: 10px 6px;
       display: flex;
       flex-direction: column;
-      align-items: center;
       justify-content: space-between;
-      padding: clamp(8px, 1.2vh, 16px) clamp(4px, 0.4vw, 8px);
+      align-items: center;
       height: 100%;
     }
 
-    .nav-btn {
+    .dock-item {
       width: 100%;
       aspect-ratio: 1 / 1;
-      max-height: 11.5%;
-      border-radius: clamp(10px, 0.9vw, 16px);
+      max-width: 56px;
+      border-radius: 16px;
       border: none;
-      background-color: rgba(255, 255, 255, 0.85);
-      color: var(--text-secondary);
+      background: var(--dock-btn);
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      color: var(--text-secondary);
       transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
     }
 
-    .nav-btn svg {
+    .dock-item svg {
       width: 48%;
       height: 48%;
       stroke: currentColor;
@@ -86,121 +88,123 @@
       stroke-linejoin: round;
     }
 
-    .nav-btn.active {
-      background-color: var(--accent-blue);
+    .dock-item.active {
+      background: var(--dock-btn-active);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      box-shadow: 0 4px 12px rgba(47, 128, 237, 0.35);
     }
 
-    /* Средняя колонка */
-    .middle-col {
+    /* 2. Средняя колонка */
+    .middle-column {
       display: grid;
       grid-template-rows: 26% 53% 1fr;
-      gap: var(--gap-grid);
+      gap: 12px;
       height: 100%;
       min-height: 0;
     }
 
-    /* Верхний ряд: Часы и Погода */
-    .top-widgets {
+    /* Верхний ряд: Часы + Погода */
+    .top-widgets-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: var(--gap-grid);
+      gap: 12px;
       height: 100%;
       min-height: 0;
     }
 
-    /* Контейнер-карточка для пропорционального масштабирования */
+    /* Базовый стиль карточки с поддержкой Container Queries */
     .widget-card {
       background: var(--bg-card);
       border: 1px solid var(--border-card);
-      border-radius: var(--radius-card);
+      border-radius: 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
       container-type: size;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      align-items: center;
       justify-content: center;
-      padding: 6% 7%;
-      overflow: hidden;
+      align-items: center;
+      padding: 10px 12px;
       position: relative;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
     }
 
-    /* Виджет часов */
+    /* --- ВИДЖЕТ ЧАСОВ --- */
     .clock-time {
-      font-size: min(24cqw, 34cqh);
+      font-size: min(23cqw, 34cqh);
       font-weight: 500;
       letter-spacing: -0.03em;
       line-height: 1.05;
       color: var(--text-primary);
+      display: flex;
+      align-items: center;
     }
 
-    .blink {
-      animation: blinkAnim 1s steps(1) infinite;
+    .clock-colon {
+      transition: opacity 0.2s ease;
+      margin: 0 1px;
     }
 
-    @keyframes blinkAnim {
-      50% { opacity: 0.25; }
+    .clock-colon.blink {
+      opacity: 0.25;
     }
 
     .clock-date {
-      font-size: min(7.2cqw, 10.5cqh);
+      font-size: min(6.6cqw, 10.5cqh);
       color: var(--text-secondary);
-      margin-top: 3cqh;
+      margin-top: min(2cqh, 6px);
+      text-align: center;
       white-space: nowrap;
     }
 
-    .clock-status {
+    .car-call-status {
       display: inline-flex;
       align-items: center;
-      gap: 2.5cqw;
-      font-size: min(6.4cqw, 9.2cqh);
+      gap: min(2cqw, 6px);
+      margin-top: min(4cqh, 10px);
+      font-size: min(5.6cqw, 9cqh);
       color: var(--accent-green);
-      margin-top: 5cqh;
       font-weight: 500;
       white-space: nowrap;
     }
 
     .status-dot {
-      width: min(3.2cqw, 4.5cqh);
-      height: min(3.2cqw, 4.5cqh);
-      background-color: var(--accent-green);
+      width: min(3.2cqw, 5.5cqh);
+      height: min(3.2cqw, 5.5cqh);
       border-radius: 50%;
+      background-color: var(--accent-green);
       flex-shrink: 0;
     }
 
-    /* Виджет погоды */
-    .weather-main {
+    /* --- ВИДЖЕТ ПОГОДЫ --- */
+    .weather-top {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4cqw;
-      width: 100%;
+      gap: min(4cqw, 12px);
     }
 
     .weather-icon svg {
-      width: min(19cqw, 27cqh);
-      height: min(19cqw, 27cqh);
+      width: min(17cqw, 26cqh);
+      height: min(17cqw, 26cqh);
       stroke: var(--text-primary);
       stroke-width: 2.2;
       fill: none;
       stroke-linecap: round;
       stroke-linejoin: round;
-      display: block;
     }
 
     .weather-temp {
-      font-size: min(21cqw, 30cqh);
+      font-size: min(17cqw, 26cqh);
       font-weight: 400;
-      line-height: 1;
       letter-spacing: -0.03em;
+      line-height: 1;
     }
 
     .weather-desc {
-      font-size: min(6.8cqw, 9.8cqh);
+      font-size: min(6cqw, 9.5cqh);
       color: var(--text-secondary);
-      margin-top: 2.5cqh;
-      margin-bottom: 5cqh;
+      margin-top: min(2cqh, 5px);
+      margin-bottom: min(4cqh, 10px);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -210,197 +214,339 @@
     .weather-forecast {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 4cqw;
+      gap: min(3cqw, 8px);
       width: 100%;
     }
 
-    .forecast-day {
+    .wf-col {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2cqh;
+      gap: min(1.5cqh, 4px);
     }
 
-    .forecast-header {
+    .wf-head {
       display: flex;
       align-items: center;
-      gap: 1.5cqw;
-      font-size: min(5.4cqw, 7.8cqh);
+      gap: 3px;
+      font-size: min(4.8cqw, 7.8cqh);
       white-space: nowrap;
     }
 
-    .precip {
+    .wf-rain {
+      color: var(--accent-blue);
       display: inline-flex;
       align-items: center;
-      color: var(--accent-blue);
       font-weight: 500;
     }
 
-    .precip svg {
-      width: min(4.5cqw, 6.5cqh);
-      height: min(4.5cqw, 6.5cqh);
+    .wf-rain svg {
+      width: min(4cqw, 6.5cqh);
+      height: min(4cqw, 6.5cqh);
       fill: var(--accent-blue);
     }
 
-    .forecast-temps {
+    .wf-temps {
       display: flex;
       align-items: center;
-      gap: 2.5cqw;
-      font-size: min(5.4cqw, 7.8cqh);
+      gap: min(2.5cqw, 6px);
+      font-size: min(4.8cqw, 7.8cqh);
       color: var(--text-secondary);
       white-space: nowrap;
     }
 
-    .t-item {
+    .wf-t-item {
       display: inline-flex;
       align-items: center;
-      gap: 1cqw;
+      gap: 2px;
     }
 
-    .t-item svg {
-      width: min(4.5cqw, 6.5cqh);
-      height: min(4.5cqw, 6.5cqh);
+    .wf-t-item svg {
+      width: min(4cqw, 6.5cqh);
+      height: min(4cqw, 6.5cqh);
     }
 
-    /* Пустые слоты A и B */
+    /* Слоты A и B */
     .slot-placeholder {
       color: var(--text-muted);
-      font-size: min(6cqw, 8cqh);
+      font-size: min(8cqw, 14cqh);
       font-weight: 500;
-      text-transform: uppercase;
       letter-spacing: 0.05em;
+      user-select: none;
     }
 
-    /* Блок C: Автомобильный навигатор */
-    .widget-c {
-      padding: 0;
-      display: block;
+    /* 3. Правая колонка (Блок C — Навигатор) */
+    .navigator-slot {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 24px;
       position: relative;
-      background: #1a1d24;
+      overflow: hidden;
+      height: 100%;
+      width: 100%;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
     }
 
-    #nav-map {
+    #map {
       width: 100%;
       height: 100%;
       z-index: 1;
-      background: #1a1d24;
     }
 
-    /* Оверлей навигатора внутри блока C */
-    .nav-hud-top {
+    /* Плавный поворот карты */
+    .leaflet-map-pane {
+      transition: transform 0.35s ease-out;
+    }
+
+    /* Верхняя левая плашка со строкой поиска */
+    .nav-search-card {
       position: absolute;
-      top: 2.5cqh;
-      left: 2.5cqw;
-      right: 2.5cqw;
+      top: 14px;
+      left: 14px;
       z-index: 1000;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 2cqw;
-      pointer-events: none;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 10px 14px;
+      width: min(370px, calc(100% - 115px));
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(229, 231, 235, 0.9);
     }
 
-    .nav-status-pill {
-      pointer-events: auto;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border-card);
-      border-radius: clamp(12px, 1.2vw, 18px);
-      padding: min(1.8cqh, 14px) min(2.4cqw, 18px);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      max-width: 65%;
-    }
-
-    .nav-title {
-      font-size: min(2.2cqw, 2.2cqh, 15px);
-      font-weight: 600;
-      color: var(--accent-blue);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .nav-instruction {
-      font-size: min(2.8cqw, 2.8cqh, 19px);
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .nav-gps-state {
-      font-size: min(2.1cqw, 2.1cqh, 13px);
-      color: var(--text-secondary);
+    .search-input-wrap {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      background: #f3f4f6;
+      border-radius: 12px;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .search-input-wrap:focus-within {
+      background: #ffffff;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .search-input-wrap svg {
+      width: 17px;
+      height: 17px;
+      stroke: var(--accent-blue);
+      fill: none;
+      stroke-width: 2.2;
+      flex-shrink: 0;
+    }
+
+    .nav-search-input {
+      border: none;
+      background: transparent;
+      width: 100%;
+      font-size: 14px;
+      color: var(--text-primary);
+      outline: none;
+      font-weight: 500;
+    }
+
+    .nav-search-input::placeholder {
+      color: #6b7280;
+      font-weight: 400;
+    }
+
+    .clear-search-btn {
+      border: none;
+      background: #e5e7eb;
+      color: #4b5563;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 13px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .clear-search-btn.visible {
+      display: flex;
+    }
+
+    .nav-status-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .gps-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+      white-space: nowrap;
     }
 
     .gps-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: var(--accent-sun);
+      background: #f59e0b;
     }
 
     .gps-dot.active {
       background: var(--accent-green);
     }
 
-    /* Спидометр */
-    .speedometer-box {
-      pointer-events: auto;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border-card);
-      border-radius: clamp(14px, 1.4vw, 22px);
-      padding: min(1.6cqh, 12px) min(2.6cqw, 20px);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    .nav-hint-text {
+      color: #6b7280;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Выпадающий список подсказок адресов */
+    .search-results-dropdown {
+      margin-top: 8px;
+      border-top: 1px solid #e5e7eb;
+      max-height: 190px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .search-results-dropdown.open {
+      display: block;
+    }
+
+    .search-result-item {
+      padding: 8px 6px;
+      border-bottom: 1px solid #f3f4f6;
+      cursor: pointer;
+      transition: background 0.15s;
+      border-radius: 8px;
+    }
+
+    .search-result-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-result-item:hover {
+      background: #eff6ff;
+    }
+
+    .sr-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .sr-sub {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Правый верхний блок: Спидометр + кнопки управления */
+    .nav-right-controls {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .speed-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 10px 16px;
+      min-width: 78px;
       text-align: center;
-      min-width: min(14cqw, 110px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(229, 231, 235, 0.9);
     }
 
     .speed-val {
-      font-size: min(5cqw, 5.2cqh, 36px);
+      font-size: 26px;
       font-weight: 700;
       line-height: 1;
       color: var(--text-primary);
-      font-variant-numeric: tabular-nums;
     }
 
     .speed-unit {
-      font-size: min(2cqw, 2cqh, 13px);
-      color: var(--text-secondary);
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 3px;
       font-weight: 500;
-      margin-top: 2px;
     }
 
-    /* Нижняя панель маршрута и управления в блоке C */
-    .nav-hud-bottom {
-      position: absolute;
-      bottom: 2.5cqh;
-      left: 2.5cqw;
-      right: 2.5cqw;
-      z-index: 1000;
+    .map-tool-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(229, 231, 235, 0.9);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 1.5cqw;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border-card);
-      border-radius: clamp(14px, 1.4vw, 20px);
-      padding: min(1.8cqh, 12px) min(2.4cqw, 18px);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: all 0.2s ease;
+    }
+
+    .map-tool-btn.active {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border-color: var(--accent-blue);
+    }
+
+    .map-tool-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Нижняя панель маршрута и кнопок */
+    .nav-bottom-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(229, 231, 235, 0.9);
     }
 
     .route-metrics {
       display: flex;
       align-items: center;
-      gap: min(3.5cqw, 24px);
-      font-size: min(2.4cqw, 2.5cqh, 16px);
+      gap: 16px;
+      font-size: 13px;
       color: var(--text-secondary);
+      flex-wrap: wrap;
     }
 
     .route-metrics strong {
@@ -408,146 +554,155 @@
       font-weight: 700;
     }
 
-    .nav-controls {
+    .nav-actions {
       display: flex;
       align-items: center;
-      gap: min(1.5cqw, 10px);
+      gap: 8px;
+      flex-shrink: 0;
     }
 
-    .hud-btn {
+    .btn-nav {
       border: none;
-      border-radius: clamp(10px, 1vw, 14px);
-      padding: min(1.5cqh, 10px) min(2.4cqw, 18px);
-      font-size: min(2.3cqw, 2.4cqh, 15px);
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.1s ease, background-color 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+      white-space: nowrap;
     }
 
-    .hud-btn:active {
+    .btn-nav:active {
       transform: scale(0.97);
     }
 
     .btn-go {
-      background-color: var(--accent-blue);
+      background: #2f80ed;
       color: #ffffff;
     }
 
-    .btn-go.active {
-      background-color: var(--accent-green);
+    .btn-go.driving {
+      background: var(--accent-green);
     }
 
     .btn-reset {
-      background-color: #f3f4f6;
+      background: #f3f4f6;
       color: var(--text-primary);
-      border: 1px solid #d1d5db;
     }
 
     .btn-yandex {
-      background-color: #ffcc00;
-      color: #1f2937;
+      background: var(--accent-yandex-bg);
+      color: #111827;
     }
 
-    /* Скрываем стандартную атрибуцию Leaflet для чистоты интерфейса */
+    /* Скрываем стандартные кнопки зума Leaflet для чистоты интерфейса */
+    .leaflet-control-zoom {
+      display: none !important;
+    }
     .leaflet-control-attribution {
       font-size: 9px !important;
-      background: rgba(255, 255, 255, 0.7) !important;
+      background: rgba(255,255,255,0.7) !important;
+      border-radius: 6px 0 0 0;
+    }
+
+    /* Маркер автомобиля */
+    .car-marker-arrow {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 3px 6px rgba(37, 99, 235, 0.45));
     }
   </style>
 </head>
 <body>
 
-  <div class="dashboard">
-    <!-- Левая панель навигации -->
-    <aside class="sidebar">
-      <button class="nav-btn active" title="Главная">
-        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+  <div class="dashboard-shell">
+    <!-- Левый док-бар -->
+    <aside class="side-dock">
+      <button class="dock-item active" title="Главный экран">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
       </button>
-      <button class="nav-btn" title="Навигация" onclick="centerOnUser()">
+      <button class="dock-item" title="Навигация" onclick="centerOnCar()">
         <svg viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
       </button>
-      <button class="nav-btn" title="Музыка">
+      <button class="dock-item" title="Музыка">
         <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
       </button>
-      <button class="nav-btn" title="Телефон">
-        <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      <button class="dock-item" title="Телефон">
+        <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
       </button>
-      <button class="nav-btn" title="Автомобиль">
+      <button class="dock-item" title="Приложения">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+      </button>
+      <button class="dock-item" title="Автомобиль">
         <svg viewBox="0 0 24 24"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
       </button>
-      <button class="nav-btn" title="Приложения">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-      </button>
-      <button class="nav-btn" title="Настройки">
+      <button class="dock-item" title="Настройки">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </aside>
 
     <!-- Средняя колонка -->
-    <section class="middle-col">
-      <!-- Верхний ряд: Часы + Погода -->
-      <div class="top-widgets">
-        <!-- Виджет часов -->
+    <section class="middle-column">
+      <!-- Верхний ряд: Часы и Погода -->
+      <div class="top-widgets-row">
+        <!-- Часы -->
         <div class="widget-card">
           <div class="clock-time">
-            <span id="clock-hours">12</span><span class="blink">:</span><span id="clock-minutes">43</span>
+            <span id="clock-hh">12</span><span class="clock-colon" id="clock-colon">:</span><span id="clock-mm">00</span>
           </div>
-          <div class="clock-date" id="clock-date">Вторник, 1 декабря</div>
-          <div class="clock-status">
+          <div class="clock-date" id="clock-date">Загрузка даты...</div>
+          <div class="car-call-status">
             <span class="status-dot"></span>
             <span>Звонки через машину</span>
           </div>
         </div>
 
-        <!-- Виджет погоды -->
+        <!-- Погода -->
         <div class="widget-card">
-          <div class="weather-main">
-            <div class="weather-icon" id="weather-icon">
-              <svg viewBox="0 0 64 64"><path d="M18 44h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 21.5 11 11 0 0 0 18 44z"/></svg>
-            </div>
-            <div class="weather-temp" id="current-temp">--°</div>
+          <div class="weather-top">
+            <div class="weather-icon" id="w-icon"></div>
+            <div class="weather-temp" id="w-temp">--°</div>
           </div>
-          <div class="weather-desc" id="weather-status">Загрузка · Минск</div>
+          <div class="weather-desc" id="w-status">Загрузка · Минск</div>
           <div class="weather-forecast">
-            <div class="forecast-day">
-              <div class="forecast-header">
+            <div class="wf-col">
+              <div class="wf-head">
                 <span>Сегодня</span>
-                <span class="precip">
+                <span class="wf-rain">
                   <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-                  <span id="today-precip">--%</span>
+                  <span id="w-t-pop">--%</span>
                 </span>
               </div>
-              <div class="forecast-temps">
-                <span class="t-item">
-                  <svg viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-                  <span id="today-day">--°</span>
+              <div class="wf-temps">
+                <span class="wf-t-item">
+                  <svg style="color:#f59e0b" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                  <span id="w-t-day">--°</span>
                 </span>
-                <span class="t-item">
-                  <svg viewBox="0 0 24 24" fill="#9ca3af"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                  <span id="today-night">--°</span>
+                <span class="wf-t-item">
+                  <svg style="color:#9ca3af" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  <span id="w-t-night">--°</span>
                 </span>
               </div>
             </div>
-
-            <div class="forecast-day">
-              <div class="forecast-header">
+            <div class="wf-col">
+              <div class="wf-head">
                 <span>Завтра</span>
-                <span class="precip">
+                <span class="wf-rain">
                   <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-                  <span id="tomorrow-precip">--%</span>
+                  <span id="w-tm-pop">--%</span>
                 </span>
               </div>
-              <div class="forecast-temps">
-                <span class="t-item">
-                  <svg viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-                  <span id="tomorrow-day">--°</span>
+              <div class="wf-temps">
+                <span class="wf-t-item">
+                  <svg style="color:#f59e0b" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                  <span id="w-tm-day">--°</span>
                 </span>
-                <span class="t-item">
-                  <svg viewBox="0 0 24 24" fill="#9ca3af"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                  <span id="tomorrow-night">--°</span>
+                <span class="wf-t-item">
+                  <svg style="color:#9ca3af" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  <span id="w-tm-night">--°</span>
                 </span>
               </div>
             </div>
@@ -557,69 +712,97 @@
 
       <!-- Слот A -->
       <div class="widget-card" id="slot-a">
-        <span class="slot-placeholder">Блок A</span>
+        <span class="slot-placeholder">A</span>
       </div>
 
       <!-- Слот B -->
       <div class="widget-card" id="slot-b">
-        <span class="slot-placeholder">Блок B</span>
+        <span class="slot-placeholder">B</span>
       </div>
     </section>
 
-    <!-- Правая колонка: Блок C (Автомобильный навигатор) -->
-    <main class="widget-card widget-c" id="slot-c">
-      <div id="nav-map"></div>
-
-      <!-- Верхняя панель навигатора -->
-      <div class="nav-hud-top">
-        <div class="nav-status-pill">
-          <div class="nav-title">Автомобильный навигатор</div>
-          <div class="nav-instruction" id="nav-instruction">Ожидание...</div>
-          <div class="nav-gps-state">
-            <span class="gps-dot" id="gps-dot"></span>
-            <span id="gps-status-text">Поиск GPS...</span>
-          </div>
+    <!-- Правая колонка (Блок C — Автомобильный навигатор) -->
+    <main class="navigator-slot" id="slot-c">
+      <!-- Верхняя левая плашка со строкой поиска -->
+      <div class="nav-search-card">
+        <div class="search-input-wrap">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="address-input" class="nav-search-input" placeholder="Куда поедем? (адрес или место)" autocomplete="off">
+          <button type="button" id="clear-search" class="clear-search-btn" title="Очистить">×</button>
         </div>
 
-        <div class="speedometer-box">
+        <div class="nav-status-line">
+          <span class="gps-badge">
+            <span class="gps-dot" id="gps-dot"></span>
+            <span id="gps-label">Поиск GPS...</span>
+          </span>
+          <span class="nav-hint-text" id="nav-instruction">Нажмите на карту или введите адрес</span>
+        </div>
+
+        <div class="search-results-dropdown" id="search-dropdown"></div>
+      </div>
+
+      <!-- Спидометр и быстрые кнопки справа -->
+      <div class="nav-right-controls">
+        <div class="speed-card">
           <div class="speed-val" id="speed-val">0</div>
           <div class="speed-unit">км/ч</div>
         </div>
+        <button class="map-tool-btn active" id="btn-voice" title="Голосовые подсказки">
+          <svg id="icon-voice-on" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <svg id="icon-voice-off" style="display:none" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button class="map-tool-btn" id="btn-center" title="Центрировать на автомобиле" onclick="centerOnCar()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        </button>
       </div>
 
-      <!-- Нижняя панель маршрута -->
-      <div class="nav-hud-bottom">
+      <!-- Карта -->
+      <div id="map"></div>
+
+      <!-- Нижняя плашка с дистанцией и кнопками -->
+      <div class="nav-bottom-bar">
         <div class="route-metrics">
           <span>Осталось: <strong id="route-dist">—</strong></span>
           <span>В пути: <strong id="route-time">—</strong></span>
         </div>
-
-        <div class="nav-controls">
-          <button class="hud-btn btn-go" id="btn-go" onclick="toggleNavigation()">Поехали!</button>
-          <button class="hud-btn btn-reset" onclick="resetNavigation()">Сброс</button>
-          <button class="hud-btn btn-yandex" onclick="openYandexMaps()" title="Открыть в Яндекс Картах">Яндекс</button>
+        <div class="nav-actions">
+          <button class="btn-nav btn-go" id="btn-start-nav">Поехали!</button>
+          <button class="btn-nav btn-reset" id="btn-reset-nav">Сброс</button>
+          <button class="btn-nav btn-yandex" id="btn-open-yandex">Яндекс</button>
         </div>
       </div>
     </main>
   </div>
 
+  <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
-    // Состояние приложения (по умолчанию — Минск)
+    /* =====================================================================
+       1. ГЛОБАЛЬНОЕ СОСТОЯНИЕ И КЭШ
+       ===================================================================== */
     const STATE = {
       lat: 53.9006,
       lon: 27.5590,
       city: 'Минск',
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Minsk',
-      destLatLng: null,
+      heading: 0,
+      speedKmh: 0,
+      gpsReady: false,
+      followCar: true,
+      voiceEnabled: true,
       isNavigating: false,
-      routeLayer: null,
-      destMarker: null,
-      userMarker: null,
-      map: null
+      destLat: null,
+      destLon: null,
+      destName: '',
+      routeCoords: [],
+      routeSteps: [],
+      lastSpokenStep: -1
     };
 
-    // --- 1. ЧАСЫ И ЧАСОВОЙ ПОЯС ---
+    /* =====================================================================
+       2. ЧАСЫ С АВТОМАТИЧЕСКИМ ЧАСОВЫМ ПОЯСОМ
+       ===================================================================== */
     function updateClock() {
       const now = new Date();
       try {
@@ -630,10 +813,10 @@
           hour12: false
         }).formatToParts(now);
 
-        const hours = timeParts.find(p => p.type === 'hour')?.value || '00';
-        const minutes = timeParts.find(p => p.type === 'minute')?.value || '00';
-        document.getElementById('clock-hours').textContent = hours;
-        document.getElementById('clock-minutes').textContent = minutes;
+        const hh = timeParts.find(p => p.type === 'hour')?.value || '00';
+        const mm = timeParts.find(p => p.type === 'minute')?.value || '00';
+        document.getElementById('clock-hh').textContent = hh;
+        document.getElementById('clock-mm').textContent = mm;
 
         const dateStr = new Intl.DateTimeFormat('ru-RU', {
           timeZone: STATE.timezone,
@@ -641,24 +824,32 @@
           day: 'numeric',
           month: 'long'
         }).format(now);
-        document.getElementById('clock-date').textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+        document.getElementById('clock-date').textContent =
+          dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
       } catch (e) {
-        const h = String(now.getHours()).padStart(2, '0');
-        const m = String(now.getMinutes()).padStart(2, '0');
-        document.getElementById('clock-hours').textContent = h;
-        document.getElementById('clock-minutes').textContent = m;
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('clock-hh').textContent = hh;
+        document.getElementById('clock-mm').textContent = mm;
       }
-    }
 
-    // --- 2. ПОГОДА ПО ГЕОЛОКАЦИИ (OPEN-METEO) ---
+      const colon = document.getElementById('clock-colon');
+      colon.classList.toggle('blink', now.getSeconds() % 2 === 1);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    /* =====================================================================
+       3. ПОГОДА (OPEN-METEO + ОБРАТНОЕ ГЕОКОДИРОВАНИЕ)
+       ===================================================================== */
     const WEATHER_ICONS = {
-      clear: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12"/><line x1="32" y1="10" x2="32" y2="15"/><line x1="32" y1="49" x2="32" y2="54"/><line x1="10" y1="32" x2="15" y2="32"/><line x1="49" y1="32" x2="54" y2="32"/><line x1="16.5" y1="16.5" x2="20" y2="20"/><line x1="44" y1="44" x2="47.5" y2="47.5"/><line x1="47.5" y1="16.5" x2="44" y2="20"/><line x1="20" y1="44" x2="16.5" y2="47.5"/></svg>',
-      cloudy: '<svg viewBox="0 0 64 64"><path d="M18 44h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 21.5 11 11 0 0 0 18 44z"/></svg>',
-      rain: '<svg viewBox="0 0 64 64"><path d="M18 40h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 17.5 11 11 0 0 0 18 40z"/><line x1="22" y1="47" x2="19" y2="54"/><line x1="32" y1="47" x2="29" y2="54"/><line x1="42" y1="47" x2="39" y2="54"/></svg>',
-      snow: '<svg viewBox="0 0 64 64"><path d="M18 40h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 17.5 11 11 0 0 0 18 40z"/><circle cx="22" cy="49" r="1.8" fill="currentColor"/><circle cx="32" cy="52" r="1.8" fill="currentColor"/><circle cx="42" cy="49" r="1.8" fill="currentColor"/></svg>'
+      clear: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12"/><line x1="32" y1="10" x2="32" y2="15"/><line x1="32" y1="49" x2="32" y2="54"/><line x1="10" y1="32" x2="15" y2="32"/><line x1="49" y1="32" x2="54" y2="32"/><line x1="16.5" y1="16.5" x2="20" y2="20"/><line x1="44" y1="44" x2="47.5" y2="47.5"/><line x1="47.5" y1="16.5" x2="44" y2="20"/><line x1="20" y1="44" x2="16.5" y2="47.5"/></svg>`,
+      cloudy: `<svg viewBox="0 0 64 64"><path d="M18 44h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 21.5 11 11 0 0 0 18 44z"/></svg>`,
+      rain: `<svg viewBox="0 0 64 64"><path d="M18 40h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 17.5 11 11 0 0 0 18 40z"/><line x1="22" y1="47" x2="19" y2="54"/><line x1="32" y1="47" x2="29" y2="54"/><line x1="42" y1="47" x2="39" y2="54"/></svg>`,
+      snow: `<svg viewBox="0 0 64 64"><path d="M18 40h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 17.5 11 11 0 0 0 18 40z"/><circle cx="22" cy="49" r="1.8" fill="currentColor"/><circle cx="32" cy="52" r="1.8" fill="currentColor"/><circle cx="42" cy="49" r="1.8" fill="currentColor"/></svg>`
     };
 
-    function getWeatherInfo(code) {
+    function getWeatherMeta(code) {
       if (code === 0) return { label: 'Ясно', icon: WEATHER_ICONS.clear };
       if ([1, 2, 3, 45, 48].includes(code)) return { label: 'Облачно', icon: WEATHER_ICONS.cloudy };
       if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: 'Снег', icon: WEATHER_ICONS.snow };
@@ -670,245 +861,405 @@
       return r > 0 ? `+${r}°` : `${r}°`;
     }
 
-    async function fetchWeatherAndCity(lat, lon) {
+    async function fetchCityAndWeather(lat, lon) {
       try {
         const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ru`);
         if (geoRes.ok) {
           const geoData = await geoRes.json();
-          if (geoData.city || geoData.locality) {
-            STATE.city = geoData.city || geoData.locality;
-          }
+          STATE.city = geoData.city || geoData.locality || geoData.principalSubdivision || STATE.city;
         }
       } catch (e) {}
 
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2`;
-        const res = await fetch(url);
-        if (!res.ok) return;
-        const data = await res.json();
+        const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2`;
+        const wRes = await fetch(wUrl);
+        if (!wRes.ok) return;
+        const wData = await wRes.json();
 
-        if (data.timezone) {
-          STATE.timezone = data.timezone;
+        if (wData.timezone) {
+          STATE.timezone = wData.timezone;
           updateClock();
         }
 
-        const info = getWeatherInfo(data.current.weather_code);
-        document.getElementById('weather-icon').innerHTML = info.icon;
-        document.getElementById('current-temp').textContent = fmtTemp(data.current.temperature_2m);
-        document.getElementById('weather-status').textContent = `${info.label} · ${STATE.city}`;
+        const meta = getWeatherMeta(wData.current.weather_code);
+        document.getElementById('w-icon').innerHTML = meta.icon;
+        document.getElementById('w-temp').textContent = fmtTemp(wData.current.temperature_2m);
+        document.getElementById('w-status').textContent = `${meta.label} · ${STATE.city}`;
 
-        document.getElementById('today-precip').textContent = `${data.daily.precipitation_probability_max[0]}%`;
-        document.getElementById('today-day').textContent = fmtTemp(data.daily.temperature_2m_max[0]);
-        document.getElementById('today-night').textContent = fmtTemp(data.daily.temperature_2m_min[0]);
+        document.getElementById('w-t-pop').textContent = `${wData.daily.precipitation_probability_max[0]}%`;
+        document.getElementById('w-t-day').textContent = fmtTemp(wData.daily.temperature_2m_max[0]);
+        document.getElementById('w-t-night').textContent = fmtTemp(wData.daily.temperature_2m_min[0]);
 
-        document.getElementById('tomorrow-precip').textContent = `${data.daily.precipitation_probability_max[1]}%`;
-        document.getElementById('tomorrow-day').textContent = fmtTemp(data.daily.temperature_2m_max[1]);
-        document.getElementById('tomorrow-night').textContent = fmtTemp(data.daily.temperature_2m_min[1]);
+        document.getElementById('w-tm-pop').textContent = `${wData.daily.precipitation_probability_max[1]}%`;
+        document.getElementById('w-tm-day').textContent = fmtTemp(wData.daily.temperature_2m_max[1]);
+        document.getElementById('w-tm-night').textContent = fmtTemp(wData.daily.temperature_2m_min[1]);
+
+        localStorage.setItem('car_portal_weather', JSON.stringify({
+          ts: Date.now(),
+          city: STATE.city,
+          timezone: STATE.timezone,
+          data: wData
+        }));
       } catch (e) {
-        document.getElementById('weather-status').textContent = `Офлайн · ${STATE.city}`;
+        document.getElementById('w-status').textContent = `Офлайн · ${STATE.city}`;
       }
     }
 
-    // --- 3. АВТОМОБИЛЬНЫЙ НАВИГАТОР В БЛОКЕ C ---
-    function initNavigator() {
-      STATE.map = L.map('nav-map', {
-        zoomControl: false,
-        attributionControl: true
-      }).setView([STATE.lat, STATE.lon], 15);
+    // Мгновенная загрузка из кэша при старте
+    (function loadCachedWeather() {
+      const raw = localStorage.getItem('car_portal_weather');
+      if (!raw) return;
+      try {
+        const cached = JSON.parse(raw);
+        STATE.city = cached.city || STATE.city;
+        STATE.timezone = cached.timezone || STATE.timezone;
+        const wData = cached.data;
+        const meta = getWeatherMeta(wData.current.weather_code);
+        document.getElementById('w-icon').innerHTML = meta.icon;
+        document.getElementById('w-temp').textContent = fmtTemp(wData.current.temperature_2m);
+        document.getElementById('w-status').textContent = `${meta.label} · ${STATE.city}`;
+        document.getElementById('w-t-pop').textContent = `${wData.daily.precipitation_probability_max[0]}%`;
+        document.getElementById('w-t-day').textContent = fmtTemp(wData.daily.temperature_2m_max[0]);
+        document.getElementById('w-t-night').textContent = fmtTemp(wData.daily.temperature_2m_min[0]);
+        document.getElementById('w-tm-pop').textContent = `${wData.daily.precipitation_probability_max[1]}%`;
+        document.getElementById('w-tm-day').textContent = fmtTemp(wData.daily.temperature_2m_max[1]);
+        document.getElementById('w-tm-night').textContent = fmtTemp(wData.daily.temperature_2m_min[1]);
+      } catch (e) {}
+    })();
 
-      // Стандартные тайлы OpenStreetMap без сторонних платных API
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap'
-      }).addTo(STATE.map);
+    /* =====================================================================
+       4. АВТОМОБИЛЬНЫЙ НАВИГАТОР (LEAFLET + OSRM + NOMINATIM + ГОЛОС)
+       ===================================================================== */
+    const map = L.map('map', {
+      zoomControl: false,
+      attributionControl: true
+    }).setView([STATE.lat, STATE.lon], 15);
 
-      // Маркер автомобиля
-      const carIcon = L.divIcon({
-        className: 'car-marker',
-        html: `<div style="width:22px;height:22px;background:#2563eb;border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px rgba(37,99,235,0.8);"></div>`,
-        iconSize: [22, 22],
-        iconAnchor: [11, 11]
-      });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
 
-      STATE.userMarker = L.marker([STATE.lat, STATE.lon], { icon: carIcon }).addTo(STATE.map);
+    // Иконка автомобиля (синий шеврон)
+    const carIcon = L.divIcon({
+      className: '',
+      html: `<div class="car-marker-arrow" id="car-arrow-el">
+               <svg width="30" height="30" viewBox="0 0 36 36">
+                 <polygon points="18,3 31,31 18,24 5,31" fill="#2563eb" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+               </svg>
+             </div>`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
+    });
 
-      // Клик по карте для выбора точки назначения
-      STATE.map.on('click', async (e) => {
-        setDestination(e.latlng.lat, e.latlng.lng);
-      });
+    const carMarker = L.marker([STATE.lat, STATE.lon], { icon: carIcon, zIndexOffset: 1000 }).addTo(map);
+    let destMarker = null;
+    let routePolyline = null;
 
-      // Отслеживание GPS и скорости
-      if ('geolocation' in navigator) {
-        navigator.geolocation.watchPosition(
-          (pos) => {
-            const { latitude, longitude, speed } = pos.coords;
-            const firstFix = document.getElementById('gps-status-text').textContent === 'Поиск GPS...';
+    // Отключение автоследования при ручном сдвиге карты
+    map.on('dragstart', () => {
+      STATE.followCar = false;
+    });
 
-            STATE.lat = latitude;
-            STATE.lon = longitude;
-
-            document.getElementById('gps-dot').classList.add('active');
-            document.getElementById('gps-status-text').textContent = 'GPS активен';
-
-            // Скорость в км/ч
-            const kmh = speed !== null && !isNaN(speed) ? Math.round(speed * 3.6) : 0;
-            document.getElementById('speed-val').textContent = kmh;
-
-            STATE.userMarker.setLatLng([latitude, longitude]);
-
-            if (firstFix || STATE.isNavigating) {
-              STATE.map.setView([latitude, longitude], STATE.map.getZoom());
-            }
-
-            if (firstFix) {
-              fetchWeatherAndCity(latitude, longitude);
-              document.getElementById('nav-instruction').textContent = 'Нажмите на карту для маршрута';
-            }
-
-            if (STATE.destLatLng && STATE.isNavigating) {
-              buildRoute(latitude, longitude, STATE.destLatLng.lat, STATE.destLatLng.lng);
-            }
-          },
-          (err) => {
-            document.getElementById('gps-status-text').textContent = 'GPS недоступен (Минск)';
-            document.getElementById('nav-instruction').textContent = 'Нажмите на карту для маршрута';
-            fetchWeatherAndCity(STATE.lat, STATE.lon);
-          },
-          { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
-        );
-      } else {
-        document.getElementById('gps-status-text').textContent = 'GPS не поддерживается';
-        fetchWeatherAndCity(STATE.lat, STATE.lon);
-      }
+    function centerOnCar() {
+      STATE.followCar = true;
+      map.setView([STATE.lat, STATE.lon], 16, { animate: true });
     }
 
-    async function setDestination(lat, lng) {
-      STATE.destLatLng = { lat, lng };
+    // Голосовой движок (Web Speech API)
+    function speak(text) {
+      if (!STATE.voiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ru-RU';
+      utter.rate = 1.05;
+      window.speechSynthesis.speak(utter);
+    }
 
-      if (STATE.destMarker) {
-        STATE.destMarker.setLatLng([lat, lng]);
-      } else {
-        STATE.destMarker = L.marker([lat, lng]).addTo(STATE.map);
+    document.getElementById('btn-voice').addEventListener('click', function () {
+      STATE.voiceEnabled = !STATE.voiceEnabled;
+      this.classList.toggle('active', STATE.voiceEnabled);
+      document.getElementById('icon-voice-on').style.display = STATE.voiceEnabled ? 'block' : 'none';
+      document.getElementById('icon-voice-off').style.display = STATE.voiceEnabled ? 'none' : 'block';
+      if (STATE.voiceEnabled) speak('Голосовые подсказки включены');
+    });
+
+    // Расчет расстояния между двумя точками (метры)
+    function getDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // Построение маршрута через OSRM
+    async function buildRoute(destLat, destLon, label = '') {
+      STATE.destLat = destLat;
+      STATE.destLon = destLon;
+      if (label) {
+        STATE.destName = label;
+        document.getElementById('address-input').value = label;
+        document.getElementById('clear-search').classList.add('visible');
       }
+
+      if (destMarker) map.removeLayer(destMarker);
+      destMarker = L.marker([destLat, destLon]).addTo(map);
 
       document.getElementById('nav-instruction').textContent = 'Расчет маршрута...';
-      await buildRoute(STATE.lat, STATE.lon, lat, lng);
-    }
 
-    async function buildRoute(startLat, startLon, endLat, endLon) {
       try {
-        const url = `https://router.project-osrm.org/route/v1/driving/${startLon},${startLat};${endLon},${endLat}?overview=full&geometries=geojson&steps=true`;
+        const url = `https://router.project-osrm.org/route/v1/driving/${STATE.lon},${STATE.lat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`;
         const res = await fetch(url);
-        if (!res.ok) throw new Error('OSRM error');
         const data = await res.json();
 
-        if (data.routes && data.routes.length > 0) {
-          const route = data.routes[0];
-          const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
-
-          if (STATE.routeLayer) {
-            STATE.map.removeLayer(STATE.routeLayer);
-          }
-
-          STATE.routeLayer = L.polyline(coords, {
-            color: '#2563eb',
-            weight: 6,
-            opacity: 0.88
-          }).addTo(STATE.map);
-
-          if (!STATE.isNavigating) {
-            STATE.map.fitBounds(STATE.routeLayer.getBounds(), { padding: [50, 50] });
-          }
-
-          // Дистанция и время
-          const distKm = (route.distance / 1000).toFixed(1);
-          const durMin = Math.max(1, Math.round(route.duration / 60));
-
-          document.getElementById('route-dist').textContent = `${distKm} км`;
-          document.getElementById('route-time').textContent = `${durMin} мин`;
-          document.getElementById('nav-instruction').textContent = STATE.isNavigating
-            ? 'Двигайтесь по маршруту'
-            : 'Маршрут готов · Нажмите «Поехали!»';
+        if (!data.routes || !data.routes.length) {
+          document.getElementById('nav-instruction').textContent = 'Маршрут не найден';
+          return;
         }
-      } catch (e) {
-        document.getElementById('nav-instruction').textContent = 'Не удалось построить маршрут';
+
+        const route = data.routes[0];
+        STATE.routeCoords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+        STATE.routeSteps = route.legs[0].steps || [];
+        STATE.lastSpokenStep = -1;
+
+        if (routePolyline) map.removeLayer(routePolyline);
+        routePolyline = L.polyline(STATE.routeCoords, {
+          color: '#2563eb',
+          weight: 6,
+          opacity: 0.85,
+          lineJoin: 'round'
+        }).addTo(map);
+
+        map.fitBounds(routePolyline.getBounds(), { padding: [60, 60] });
+
+        const distKm = (route.distance / 1000).toFixed(1);
+        const durMin = Math.max(1, Math.round(route.duration / 60));
+
+        document.getElementById('route-dist').textContent = `${distKm} км`;
+        document.getElementById('route-time').textContent = `${durMin} мин`;
+        document.getElementById('nav-instruction').textContent = 'Маршрут готов. Нажмите «Поехали!»';
+        speak(`Маршрут построен. Расстояние ${distKm} километров, время в пути ${durMin} минут.`);
+      } catch (err) {
+        document.getElementById('nav-instruction').textContent = 'Ошибка построения маршрута';
       }
     }
 
-    function toggleNavigation() {
-      if (!STATE.destLatLng) {
-        document.getElementById('nav-instruction').textContent = 'Сначала выберите точку на карте';
+    // Клик по карте для выбора точки назначения
+    map.on('click', (e) => {
+      document.getElementById('search-dropdown').classList.remove('open');
+      buildRoute(e.latlng.lat, e.latlng.lng, `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`);
+    });
+
+    // Поиск адреса через Nominatim (OpenStreetMap)
+    const addressInput = document.getElementById('address-input');
+    const clearBtn = document.getElementById('clear-search');
+    const dropdown = document.getElementById('search-dropdown');
+    let searchTimer = null;
+
+    addressInput.addEventListener('input', () => {
+      const q = addressInput.value.trim();
+      clearBtn.classList.toggle('visible', q.length > 0);
+      clearTimeout(searchTimer);
+
+      if (q.length < 3) {
+        dropdown.classList.remove('open');
+        return;
+      }
+
+      searchTimer = setTimeout(async () => {
+        try {
+          const viewbox = `${STATE.lon - 0.5},${STATE.lat + 0.5},${STATE.lon + 0.5},${STATE.lat - 0.5}`;
+          const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=5&accept-language=ru&viewbox=${viewbox}`;
+          const res = await fetch(url);
+          const items = await res.json();
+
+          dropdown.innerHTML = '';
+          if (!items.length) {
+            dropdown.innerHTML = '<div class="search-result-item"><div class="sr-sub">Ничего не найдено</div></div>';
+            dropdown.classList.add('open');
+            return;
+          }
+
+          items.forEach(item => {
+            const parts = item.display_name.split(',');
+            const title = parts.slice(0, 2).join(', ');
+            const sub = parts.slice(2, 5).join(', ');
+
+            const div = document.createElement('div');
+            div.className = 'search-result-item';
+            div.innerHTML = `<div class="sr-title">${title}</div><div class="sr-sub">${sub}</div>`;
+            div.addEventListener('click', () => {
+              dropdown.classList.remove('open');
+              buildRoute(parseFloat(item.lat), parseFloat(item.lon), title);
+            });
+            dropdown.appendChild(div);
+          });
+          dropdown.classList.add('open');
+        } catch (e) {}
+      }, 450);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      addressInput.value = '';
+      clearBtn.classList.remove('visible');
+      dropdown.classList.remove('open');
+    });
+
+    // Кнопка «Поехали!»
+    document.getElementById('btn-start-nav').addEventListener('click', function () {
+      if (!STATE.destLat) {
+        document.getElementById('nav-instruction').textContent = 'Сначала выберите точку на карте или введите адрес';
+        speak('Сначала укажите пункт назначения');
         return;
       }
       STATE.isNavigating = !STATE.isNavigating;
-      const btn = document.getElementById('btn-go');
+      this.classList.toggle('driving', STATE.isNavigating);
+      this.textContent = STATE.isNavigating ? 'В пути...' : 'Поехали!';
 
       if (STATE.isNavigating) {
-        btn.textContent = 'В пути...';
-        btn.classList.add('active');
-        STATE.map.setView([STATE.lat, STATE.lon], 17);
+        STATE.followCar = true;
+        map.setView([STATE.lat, STATE.lon], 17, { animate: true });
         document.getElementById('nav-instruction').textContent = 'Двигайтесь по маршруту';
-        speakInstruction('Маршрут построен. Поехали!');
+        speak('Начинаем движение по маршруту');
       } else {
-        btn.textContent = 'Поехали!';
-        btn.classList.remove('active');
-        document.getElementById('nav-instruction').textContent = 'Навигация на паузе';
+        document.getElementById('nav-instruction').textContent = 'Ведение приостановлено';
       }
-    }
+    });
 
-    function resetNavigation() {
+    // Кнопка «Сброс»
+    document.getElementById('btn-reset-nav').addEventListener('click', () => {
       STATE.isNavigating = false;
-      STATE.destLatLng = null;
+      STATE.destLat = null;
+      STATE.destLon = null;
+      STATE.routeCoords = [];
+      STATE.routeSteps = [];
 
-      if (STATE.routeLayer) {
-        STATE.map.removeLayer(STATE.routeLayer);
-        STATE.routeLayer = null;
-      }
-      if (STATE.destMarker) {
-        STATE.map.removeLayer(STATE.destMarker);
-        STATE.destMarker = null;
-      }
+      const startBtn = document.getElementById('btn-start-nav');
+      startBtn.classList.remove('driving');
+      startBtn.textContent = 'Поехали!';
 
-      const btn = document.getElementById('btn-go');
-      btn.textContent = 'Поехали!';
-      btn.classList.remove('active');
+      if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
+      if (routePolyline) { map.removeLayer(routePolyline); routePolyline = null; }
 
+      addressInput.value = '';
+      clearBtn.classList.remove('visible');
+      dropdown.classList.remove('open');
       document.getElementById('route-dist').textContent = '—';
       document.getElementById('route-time').textContent = '—';
-      document.getElementById('nav-instruction').textContent = 'Ожидание...';
-      centerOnUser();
-    }
-
-    function centerOnUser() {
-      if (STATE.map) {
-        STATE.map.setView([STATE.lat, STATE.lon], 15);
-      }
-    }
-
-    function openYandexMaps() {
-      let url = `https://yandex.by/maps/?ll=${STATE.lon}%2C${STATE.lat}&z=15`;
-      if (STATE.destLatLng) {
-        url = `https://yandex.by/maps/?rtext=${STATE.lat}%2C${STATE.lon}~${STATE.destLatLng.lat}%2C${STATE.destLatLng.lng}&rtt=auto`;
-      }
-      window.open(url, '_blank');
-    }
-
-    function speakInstruction(text) {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ru-RU';
-        window.speechSynthesis.speak(utter);
-      }
-    }
-
-    // Запуск всех модулей при загрузке
-    document.addEventListener('DOMContentLoaded', () => {
-      updateClock();
-      setInterval(updateClock, 1000);
-      fetchWeatherAndCity(STATE.lat, STATE.lon);
-      initNavigator();
+      document.getElementById('nav-instruction').textContent = 'Нажмите на карту или введите адрес';
+      centerOnCar();
     });
+
+    // Кнопка «Яндекс» (открывает Яндекс.Карты с текущими координатами и точкой Б)
+    document.getElementById('btn-open-yandex').addEventListener('click', () => {
+      let yandexUrl = `https://yandex.ru/maps/?ll=${STATE.lon}%2C${STATE.lat}&z=15`;
+      if (STATE.destLat && STATE.destLon) {
+        yandexUrl = `https://yandex.ru/maps/?rtext=${STATE.lat}%2C${STATE.lon}~${STATE.destLat}%2C${STATE.destLon}&rtt=auto`;
+      }
+      window.open(yandexUrl, '_blank');
+    });
+
+    // Обработка шагов маршрута при движении
+    function checkNavigationProgress() {
+      if (!STATE.isNavigating || !STATE.destLat) return;
+
+      const distToEnd = getDistanceMeters(STATE.lat, STATE.lon, STATE.destLat, STATE.destLon);
+      if (distToEnd < 35) {
+        document.getElementById('nav-instruction').textContent = 'Вы прибыли в пункт назначения!';
+        speak('Вы прибыли в пункт назначения');
+        STATE.isNavigating = false;
+        const startBtn = document.getElementById('btn-start-nav');
+        startBtn.classList.remove('driving');
+        startBtn.textContent = 'Поехали!';
+        return;
+      }
+
+      for (let i = 0; i < STATE.routeSteps.length; i++) {
+        const step = STATE.routeSteps[i];
+        const mLoc = step.maneuver.location; // [lon, lat]
+        const distToStep = getDistanceMeters(STATE.lat, STATE.lon, mLoc[1], mLoc[0]);
+
+        if (distToStep < 120 && STATE.lastSpokenStep < i) {
+          STATE.lastSpokenStep = i;
+          const modifierMap = {
+            'left': 'Поверните налево',
+            'right': 'Поверните направо',
+            'slight left': 'Держитесь левее',
+            'slight right': 'Держитесь правее',
+            'sharp left': 'Резкий поворот налево',
+            'sharp right': 'Резкий поворот направо',
+            'uturn': 'Выполните разворот',
+            'straight': 'Двигайтесь прямо'
+          };
+          const actionText = modifierMap[step.maneuver.modifier] || 'Продолжайте движение';
+          const street = step.name ? ` на ${step.name}` : '';
+          const msg = `${actionText}${street}`;
+          document.getElementById('nav-instruction').textContent = msg;
+          speak(`Через ${Math.round(distToStep)} метров ${msg.toLowerCase()}`);
+          break;
+        }
+      }
+    }
+
+    /* =====================================================================
+       5. СЛЕЖЕНИЕ ЗА GPS ПОЗИЦИЕЙ В РЕАЛЬНОМ ВРЕМЕНИ
+       ===================================================================== */
+    let weatherInitialized = false;
+
+    function onPositionUpdate(pos) {
+      const { latitude, longitude, speed, heading } = pos.coords;
+      STATE.lat = latitude;
+      STATE.lon = longitude;
+      STATE.gpsReady = true;
+
+      document.getElementById('gps-dot').classList.add('active');
+      document.getElementById('gps-label').textContent = 'GPS активен';
+
+      // Скорость в км/ч
+      const kmh = speed !== null && !isNaN(speed) ? Math.round(speed * 3.6) : 0;
+      STATE.speedKmh = kmh;
+      document.getElementById('speed-val').textContent = kmh;
+
+      // Поворот стрелки автомобиля
+      if (heading !== null && !isNaN(heading)) {
+        STATE.heading = heading;
+        const arrowEl = document.getElementById('car-arrow-el');
+        if (arrowEl) arrowEl.style.transform = `rotate(${heading}deg)`;
+      }
+
+      carMarker.setLatLng([latitude, longitude]);
+      if (STATE.followCar) {
+        map.panTo([latitude, longitude], { animate: true });
+      }
+
+      if (!weatherInitialized) {
+        weatherInitialized = true;
+        fetchCityAndWeather(latitude, longitude);
+      }
+
+      checkNavigationProgress();
+    }
+
+    function onPositionError() {
+      document.getElementById('gps-label').textContent = 'GPS недоступен';
+      if (!weatherInitialized) {
+        weatherInitialized = true;
+        fetchCityAndWeather(STATE.lat, STATE.lon);
+      }
+    }
+
+    if ('geolocation' in navigator) {
+      navigator.geolocation.watchPosition(onPositionUpdate, onPositionError, {
+        enableHighAccuracy: true,
+        maximumAge: 3000,
+        timeout: 10000
+      });
+    } else {
+      onPositionError();
+    }
   </script>
 </body>
 </html>
