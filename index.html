@@ -31,7 +31,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg-app);
       color: var(--text-main);
-      touch-action: none;
+      user-select: none;
     }
 
     .dashboard {
@@ -193,13 +193,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-
-    .car-arrow-svg {
-      width: 42px;
-      height: 42px;
-      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
       transition: transform 0.25s linear;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
     }
 
     .search-box {
@@ -229,17 +224,20 @@
       font-size: 16px;
       background: transparent;
       color: var(--text-main);
+      user-select: text;
+      caret-color: var(--accent-blue);
     }
 
     .clear-btn {
       border: none;
       background: #e5e7eb;
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 15px;
       display: none;
+      flex-shrink: 0;
     }
 
     .gps-status {
@@ -254,20 +252,20 @@
     .suggestions {
       margin-top: 8px;
       border-top: 1px solid #e5e7eb;
-      max-height: 160px;
+      max-height: 165px;
       overflow-y: auto;
       display: none;
     }
 
     .suggestion-item {
-      padding: 8px 4px;
+      padding: 9px 4px;
       font-size: 14px;
       border-bottom: 1px solid #f3f4f6;
       cursor: pointer;
     }
 
-    .suggestion-item:hover {
-      background: #f3f4f6;
+    .suggestion-item:active {
+      background: #dbeafe;
     }
 
     .right-controls {
@@ -345,7 +343,7 @@
 
     .kb-key {
       flex: 1;
-      height: 38px;
+      height: 40px;
       border: none;
       border-radius: 10px;
       background: #ffffff;
@@ -470,47 +468,46 @@
       <div id="map"></div>
     </div>
 
-    <div class="search-box">
+    <div class="search-box" id="search-box">
       <div class="search-input-row">
         <span>🔍</span>
         <input type="text" id="address-input" class="search-input" placeholder="Куда поедем?" inputmode="none" autocomplete="off">
-        <button class="clear-btn" id="clear-search">×</button>
+        <button class="clear-btn" id="clear-search" type="button">×</button>
       </div>
       <div class="gps-status" id="nav-status">● Поиск спутников GPS...</div>
       <div class="suggestions" id="suggestions"></div>
     </div>
 
-    <div class="right-controls">
+    <div class="right-controls" id="right-controls">
       <div class="speed-badge">
         <div class="speed-val" id="speed-val">0</div>
         <div class="speed-unit">км/ч</div>
       </div>
-      <button class="ctrl-btn active" id="btn-voice" title="Голосовые подсказки">🔊</button>
-      <button class="ctrl-btn active" id="btn-rotate" title="Поворот карты по курсу">🧭</button>
-      <button class="ctrl-btn active" id="btn-center" title="Следовать за авто">🎯</button>
+      <button class="ctrl-btn active" id="btn-voice" type="button" title="Голосовые подсказки">🔊</button>
+      <button class="ctrl-btn active" id="btn-rotate" type="button" title="Поворот карты по курсу">🧭</button>
+      <button class="ctrl-btn active" id="btn-center" type="button" title="Следовать за авто">🎯</button>
     </div>
 
     <div class="keyboard" id="virtual-kb"></div>
 
-    <div class="bottom-bar">
+    <div class="bottom-bar" id="bottom-bar">
       <div class="route-stats">
         <span>Осталось: <strong id="stat-dist">—</strong></span>
         <span>В пути: <strong id="stat-time">—</strong></span>
       </div>
       <div class="action-btns">
-        <button class="btn btn-go" id="btn-go">Поехали!</button>
-        <button class="btn btn-reset" id="btn-reset">Сброс</button>
-        <button class="btn btn-yandex" id="btn-yandex">Яндекс</button>
+        <button class="btn btn-go" id="btn-go" type="button">Поехали!</button>
+        <button class="btn btn-reset" id="btn-reset" type="button">Сброс</button>
+        <button class="btn btn-yandex" id="btn-yandex" type="button">Яндекс</button>
       </div>
     </div>
   </main>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // --- 1. ЧАСЫ И ПОГОДА ---
   let userLat = 53.9006, userLon = 27.5590;
   let userTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Minsk';
-  let weatherLoaded = false;
+  let hasAccurateFix = false;
 
   function updateClock() {
     const now = new Date();
@@ -536,13 +533,11 @@
       const geoData = await geoRes.json();
       const city = geoData.city || geoData.locality || 'Минск';
       document.getElementById('weather-city').textContent = `Погода · ${city}`;
-      weatherLoaded = true;
     } catch (e) {
       document.getElementById('weather-city').textContent = 'Нет сети · Минск';
     }
   }
 
-  // --- 2. НАВИГАТОР С ТОЧНЫМ GPS, ПРАВИЛЬНЫМ СКРОЛЛОМ И ПРИВЯЗКОЙ ---
   const map = L.map('map', {
     zoomControl: false,
     attributionControl: false,
@@ -553,17 +548,19 @@
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
 
   const carIcon = L.divIcon({
-    className: 'car-marker-icon',
-    html: `<svg id="car-arrow-svg" class="car-arrow-svg" viewBox="0 0 48 48">
-             <polygon points="24,4 40,42 24,33 8,42" fill="#2563eb" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
-           </svg>`,
-    iconSize: [42, 42],
-    iconAnchor: [21, 21]
+    className: '',
+    html: `<div id="car-arrow-inner" class="car-marker-icon" style="width:44px;height:44px;">
+      <svg viewBox="0 0 48 48" width="44" height="44">
+        <polygon points="24,4 40,42 24,33 8,42" fill="#2563eb" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+    </div>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22]
   });
 
   const carMarker = L.marker([userLat, userLon], { icon: carIcon, zIndexOffset: 1000 }).addTo(map);
-  let accuracyCircle = L.circle([userLat, userLon], {
-    radius: 20,
+  const accuracyCircle = L.circle([userLat, userLon], {
+    radius: 30,
     color: '#2563eb',
     fillColor: '#3b82f6',
     fillOpacity: 0.12,
@@ -575,12 +572,10 @@
   let destMarker = null;
   let destLatLng = null;
   let isNavigating = false;
-  let autoRotate = true;
   let followMode = true;
+  let autoRotate = true;
   let voiceEnabled = true;
   let currentBearing = 0;
-  let carHeading = 0;
-  let hasAccurateFix = false;
 
   function setFollowMode(state) {
     followMode = state;
@@ -624,17 +619,16 @@
     return { point: bestPoint, dist: minDist, index: bestIndex, bearing: segBearing };
   }
 
-  function updateMapAndArrowOrientation(headingDeg) {
-    carHeading = headingDeg;
+  function updateOrientation(bearing) {
+    currentBearing = bearing;
     const wrapper = document.getElementById('map-wrapper');
-    const arrowEl = document.getElementById('car-arrow-svg');
-
-    if (autoRotate && followMode) {
-      currentBearing = headingDeg;
-      wrapper.style.transform = `translate(-50%, -50%) rotate(${-currentBearing}deg)`;
-      if (arrowEl) arrowEl.style.transform = `rotate(${headingDeg}deg)`;
+    const arrowInner = document.getElementById('car-arrow-inner');
+    if (autoRotate) {
+      wrapper.style.transform = `translate(-50%, -50%) rotate(${-bearing}deg)`;
+      if (arrowInner) arrowInner.style.transform = `rotate(${bearing}deg)`;
     } else {
-      if (arrowEl) arrowEl.style.transform = `rotate(${headingDeg}deg)`;
+      wrapper.style.transform = `translate(-50%, -50%) rotate(0deg)`;
+      if (arrowInner) arrowInner.style.transform = `rotate(${bearing}deg)`;
     }
   }
 
@@ -645,66 +639,6 @@
     u.lang = 'ru-RU';
     window.speechSynthesis.speak(u);
   }
-
-  // --- КОРРЕКТНЫЙ СКРОЛЛ ПАЛЬЦЕМ С УЧЕТОМ УГЛА ПОВОРОТА КАРТЫ ---
-  const mapWrapper = document.getElementById('map-wrapper');
-  let isDraggingMap = false;
-  let dragStartX = 0, dragStartY = 0;
-  let lastX = 0, lastY = 0;
-  let totalMoved = 0;
-
-  mapWrapper.addEventListener('pointerdown', e => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    isDraggingMap = true;
-    dragStartX = lastX = e.clientX;
-    dragStartY = lastY = e.clientY;
-    totalMoved = 0;
-    mapWrapper.setPointerCapture(e.pointerId);
-  });
-
-  mapWrapper.addEventListener('pointermove', e => {
-    if (!isDraggingMap) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    totalMoved += Math.hypot(dx, dy);
-
-    if (totalMoved > 6 && followMode) {
-      setFollowMode(false);
-    }
-
-    const rad = (currentBearing * Math.PI) / 180;
-    const rotatedDx = dx * Math.cos(rad) - dy * Math.sin(rad);
-    const rotatedDy = dx * Math.sin(rad) + dy * Math.cos(rad);
-
-    map.panBy([-rotatedDx, -rotatedDy], { animate: false });
-  });
-
-  mapWrapper.addEventListener('pointerup', e => {
-    if (!isDraggingMap) return;
-    isDraggingMap = false;
-    mapWrapper.releasePointerCapture(e.pointerId);
-
-    if (totalMoved < 8) {
-      const rect = mapWrapper.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      const offsetX = e.clientX - centerX;
-      const offsetY = e.clientY - centerY;
-
-      const rad = (currentBearing * Math.PI) / 180;
-      const unrotatedX = offsetX * Math.cos(rad) - offsetY * Math.sin(rad);
-      const unrotatedY = offsetX * Math.sin(rad) + offsetY * Math.cos(rad);
-
-      const mapPoint = L.point(
-        map.getSize().x / 2 + unrotatedX,
-        map.getSize().y / 2 + unrotatedY
-      );
-      const latlng = map.containerPointToLatLng(mapPoint);
-      buildRoute(latlng.lat, latlng.lng);
-    }
-  });
 
   async function buildRoute(endLat, endLon) {
     destLatLng = [endLat, endLon];
@@ -734,83 +668,137 @@
         carMarker.setLatLng(routeCoords[0]);
         setFollowMode(true);
         map.setView(routeCoords[0], 17, { animate: false });
-        updateMapAndArrowOrientation(startBearing);
+        updateOrientation(startBearing);
       }
     } catch (e) {
       document.getElementById('nav-status').textContent = 'Ошибка построения маршрута';
     }
   }
 
-  // --- ВЫСОКОТОЧНЫЙ GPS БЕЗ УСТАРЕВШЕГО КЭША ---
-  if ('geolocation' in navigator) {
-    navigator.geolocation.watchPosition(pos => {
-      const { latitude, longitude, speed, heading, accuracy } = pos.coords;
-      const accMeters = Math.round(accuracy || 999);
+  const navBox = document.getElementById('nav-box');
+  let isPointerDown = false;
+  let dragMoved = false;
+  let startX = 0, startY = 0;
+  let lastX = 0, lastY = 0;
 
-      // Отсеиваем грубые скачки по вышкам/Wi-Fi (> 80м), если уже есть точный сигнал спутников
-      if (hasAccurateFix && accMeters > 80) {
-        document.getElementById('nav-status').textContent = `● Слабый сигнал GPS (±${accMeters} м)`;
-        return;
-      }
+  navBox.addEventListener('pointerdown', e => {
+    if (e.target.closest('#search-box, #right-controls, #virtual-kb, #bottom-bar')) return;
+    isPointerDown = true;
+    dragMoved = false;
+    startX = lastX = e.clientX;
+    startY = lastY = e.clientY;
+  });
 
-      if (accMeters <= 50) {
-        hasAccurateFix = true;
-      }
+  navBox.addEventListener('pointermove', e => {
+    if (!isPointerDown) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+      dragMoved = true;
+      if (followMode) setFollowMode(false);
+    }
+    if (dragMoved) {
+      const activeAngle = autoRotate ? currentBearing : 0;
+      const rad = (activeAngle * Math.PI) / 180;
+      const rotatedDx = dx * Math.cos(rad) - dy * Math.sin(rad);
+      const rotatedDy = dx * Math.sin(rad) + dy * Math.cos(rad);
+      map.panBy([-rotatedDx, -rotatedDy], { animate: false });
+    }
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
 
-      userLat = latitude;
-      userLon = longitude;
+  navBox.addEventListener('pointerup', e => {
+    if (!isPointerDown) return;
+    isPointerDown = false;
+    if (!dragMoved) {
+      const rect = navBox.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const vx = e.clientX - cx;
+      const vy = e.clientY - cy;
+      const activeAngle = autoRotate ? currentBearing : 0;
+      const rad = (activeAngle * Math.PI) / 180;
+      const rx = vx * Math.cos(rad) - vy * Math.sin(rad);
+      const ry = vx * Math.sin(rad) + vy * Math.cos(rad);
+      const mapSize = map.getSize();
+      const containerPt = L.point(mapSize.x / 2 + rx, mapSize.y / 2 + ry);
+      const latlng = map.containerPointToLatLng(containerPt);
+      buildRoute(latlng.lat, latlng.lng);
+    }
+  });
 
-      accuracyCircle.setLatLng([userLat, userLon]);
-      accuracyCircle.setRadius(accMeters);
+  navBox.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (e.deltaY < 0) map.zoomIn();
+    else map.zoomOut();
+  }, { passive: false });
 
-      if (!weatherLoaded && accMeters < 500) {
-        loadWeather(userLat, userLon);
-      }
+  function handleGpsUpdate(pos) {
+    const { latitude, longitude, speed, heading, accuracy } = pos.coords;
+    const acc = Math.round(accuracy || 999);
 
-      const kmh = speed ? Math.round(speed * 3.6) : 0;
-      document.getElementById('speed-val').textContent = kmh;
+    if (acc > 80 && hasAccurateFix) {
+      document.getElementById('nav-status').textContent = `● Слабый сигнал GPS (±${acc} м)`;
+      return;
+    }
+    if (acc <= 80) hasAccurateFix = true;
 
-      if (isNavigating && routeCoords.length >= 2) {
-        const snapped = snapToRoute(userLat, userLon, routeCoords);
-        if (snapped && snapped.dist < 40) {
-          const remaining = [snapped.point, ...routeCoords.slice(snapped.index + 1)];
-          routePolyline.setLatLngs(remaining);
-          carMarker.setLatLng(snapped.point);
-          updateMapAndArrowOrientation(snapped.bearing);
-          if (followMode) {
-            map.setView(snapped.point, 17, { animate: false });
-          }
-          document.getElementById('nav-status').textContent = `● Ведение по маршруту (±${accMeters} м)`;
-        } else if (snapped && snapped.dist >= 40 && destLatLng) {
-          document.getElementById('nav-status').textContent = 'Перестроение маршрута...';
-          speak('Перестроение маршрута');
-          buildRoute(destLatLng[0], destLatLng[1]);
-        }
-      } else {
-        carMarker.setLatLng([userLat, userLon]);
+    const firstFix = !window._weatherLoaded;
+    userLat = latitude;
+    userLon = longitude;
+
+    if (firstFix) {
+      window._weatherLoaded = true;
+      loadWeather(userLat, userLon);
+    }
+
+    accuracyCircle.setLatLng([userLat, userLon]);
+    accuracyCircle.setRadius(acc);
+
+    const kmh = speed ? Math.round(speed * 3.6) : 0;
+    document.getElementById('speed-val').textContent = kmh;
+
+    if (isNavigating && routeCoords.length >= 2) {
+      const snapped = snapToRoute(userLat, userLon, routeCoords);
+      if (snapped && snapped.dist < 45) {
+        const remaining = [snapped.point, ...routeCoords.slice(snapped.index + 1)];
+        routePolyline.setLatLngs(remaining);
+        carMarker.setLatLng(snapped.point);
+        updateOrientation(snapped.bearing);
         if (followMode) {
-          map.setView([userLat, userLon], map.getZoom(), { animate: false });
+          map.setView(snapped.point, map.getZoom(), { animate: false });
         }
-        if (heading !== null && !isNaN(heading) && kmh > 3) {
-          updateMapAndArrowOrientation(heading);
-        }
-        document.getElementById('nav-status').textContent = accMeters <= 35
-          ? `● GPS точный (±${accMeters} м)`
-          : `● Уточнение GPS (±${accMeters} м)...`;
+        document.getElementById('nav-status').textContent = `● В пути (±${acc} м)`;
+      } else if (snapped && snapped.dist >= 45 && destLatLng) {
+        document.getElementById('nav-status').textContent = 'Перестроение маршрута...';
+        speak('Перестроение маршрута');
+        buildRoute(destLatLng[0], destLatLng[1]);
       }
-    }, err => {
-      document.getElementById('nav-status').textContent = '● Нет доступа к GPS (проверьте геолокацию)';
-      if (!weatherLoaded) loadWeather(userLat, userLon);
-    }, {
-      enableHighAccuracy: true,
-      maximumAge: 0,
-      timeout: 10000
-    });
+    } else {
+      carMarker.setLatLng([userLat, userLon]);
+      if (heading !== null && !isNaN(heading) && kmh > 3) {
+        updateOrientation(heading);
+      }
+      if (followMode) {
+        map.setView([userLat, userLon], map.getZoom(), { animate: false });
+      }
+      document.getElementById('nav-status').textContent = `● GPS точный (±${acc} м)`;
+    }
+  }
+
+  if ('geolocation' in navigator) {
+    navigator.geolocation.getCurrentPosition(handleGpsUpdate, () => {
+      loadWeather(userLat, userLon);
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+
+    navigator.geolocation.watchPosition(handleGpsUpdate, () => {
+      document.getElementById('nav-status').textContent = '● Нет сигнала GPS (Минск)';
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
   } else {
     loadWeather(userLat, userLon);
   }
 
-  // Кнопки управления
   document.getElementById('btn-go').onclick = () => {
     if (!routeCoords.length) return;
     isNavigating = true;
@@ -820,7 +808,7 @@
     const b = calcBearing(routeCoords[0][0], routeCoords[0][1], routeCoords[1][0], routeCoords[1][1]);
     carMarker.setLatLng(routeCoords[0]);
     map.setView(routeCoords[0], 17, { animate: false });
-    updateMapAndArrowOrientation(b);
+    updateOrientation(b);
     document.getElementById('nav-status').textContent = '● Ведение по маршруту запущено';
     speak('Маршрут построен. Поехали!');
   };
@@ -834,11 +822,10 @@
     document.getElementById('stat-dist').textContent = '—';
     document.getElementById('stat-time').textContent = '—';
     document.getElementById('nav-status').textContent = '● Маршрут сброшен';
-    currentBearing = 0;
-    document.getElementById('map-wrapper').style.transform = 'translate(-50%, -50%) rotate(0deg)';
     carMarker.setLatLng([userLat, userLon]);
     setFollowMode(true);
-    map.setView([userLat, userLon], 16);
+    map.setView([userLat, userLon], 16, { animate: false });
+    updateOrientation(0);
   };
 
   document.getElementById('btn-yandex').onclick = () => {
@@ -851,12 +838,7 @@
   document.getElementById('btn-rotate').onclick = function () {
     autoRotate = !autoRotate;
     this.classList.toggle('active', autoRotate);
-    if (!autoRotate) {
-      currentBearing = 0;
-      document.getElementById('map-wrapper').style.transform = 'translate(-50%, -50%) rotate(0deg)';
-    } else if (followMode) {
-      updateMapAndArrowOrientation(carHeading);
-    }
+    updateOrientation(currentBearing);
   };
 
   document.getElementById('btn-voice').onclick = function () {
@@ -867,13 +849,10 @@
   document.getElementById('btn-center').onclick = () => {
     setFollowMode(true);
     const pos = carMarker.getLatLng();
-    map.setView(pos, 17, { animate: false });
-    if (autoRotate) {
-      updateMapAndArrowOrientation(carHeading);
-    }
+    map.setView(pos, 17, { animate: true });
   };
 
-  // --- 3. ПОИСК АДРЕСА И ВИРТУАЛЬНАЯ КЛАВИАТУРА ---
+  // --- ВИРТУАЛЬНАЯ КЛАВИАТУРА С ПОДДЕРЖКОЙ ПОЗИЦИИ КУРСОРА ---
   const input = document.getElementById('address-input');
   const clearBtn = document.getElementById('clear-search');
   const sugBox = document.getElementById('suggestions');
@@ -887,14 +866,14 @@
       ['й','ц','у','к','е','н','г','ш','щ','з','х'],
       ['ф','ы','в','а','п','р','о','л','д','ж','э'],
       ['EN','я','ч','с','м','и','т','ь','б','ю','⌫'],
-      ['Пробел', 'Найти', '▼']
+      ['←', '→', 'Пробел', 'Найти', '▼']
     ],
     en: [
       ['1','2','3','4','5','6','7','8','9','0'],
       ['q','w','e','r','t','y','u','i','o','p'],
       ['a','s','d','f','g','h','j','k','l'],
       ['RU','z','x','c','v','b','n','m','⌫'],
-      ['Пробел', 'Найти', '▼']
+      ['←', '→', 'Пробел', 'Найти', '▼']
     ]
   };
 
@@ -906,13 +885,51 @@
       rDiv.className = 'kb-row';
       row.forEach(key => {
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = 'kb-key' + (key.length > 1 ? ' wide' : '');
         btn.textContent = key;
+        // Предотвращаем потерю фокуса и сброс курсора в поле ввода
+        btn.onmousedown = e => e.preventDefault();
+        btn.ontouchstart = e => {
+          e.preventDefault();
+          handleKey(key);
+        };
         btn.onclick = () => handleKey(key);
         rDiv.appendChild(btn);
       });
       kb.appendChild(rDiv);
     });
+  }
+
+  function insertAtCursor(str) {
+    input.focus();
+    const start = input.selectionStart !== null ? input.selectionStart : input.value.length;
+    const end = input.selectionEnd !== null ? input.selectionEnd : input.value.length;
+    const val = input.value;
+    input.value = val.slice(0, start) + str + val.slice(end);
+    const newPos = start + str.length;
+    input.setSelectionRange(newPos, newPos);
+  }
+
+  function backspaceAtCursor() {
+    input.focus();
+    const start = input.selectionStart !== null ? input.selectionStart : input.value.length;
+    const end = input.selectionEnd !== null ? input.selectionEnd : input.value.length;
+    const val = input.value;
+    if (start !== end) {
+      input.value = val.slice(0, start) + val.slice(end);
+      input.setSelectionRange(start, start);
+    } else if (start > 0) {
+      input.value = val.slice(0, start - 1) + val.slice(start);
+      input.setSelectionRange(start - 1, start - 1);
+    }
+  }
+
+  function moveCursor(delta) {
+    input.focus();
+    const pos = input.selectionStart !== null ? input.selectionStart : input.value.length;
+    const nextPos = Math.max(0, Math.min(input.value.length, pos + delta));
+    input.setSelectionRange(nextPos, nextPos);
   }
 
   function handleKey(key) {
@@ -925,15 +942,23 @@
       renderKeyboard();
       return;
     }
+    if (key === '←') {
+      moveCursor(-1);
+      return;
+    }
+    if (key === '→') {
+      moveCursor(1);
+      return;
+    }
     if (key === '⌫') {
-      input.value = input.value.slice(0, -1);
+      backspaceAtCursor();
     } else if (key === 'Пробел') {
-      input.value += ' ';
+      insertAtCursor(' ');
     } else if (key === 'Найти') {
       searchAddress(input.value);
       return;
     } else {
-      input.value += key;
+      insertAtCursor(key);
     }
     clearBtn.style.display = input.value ? 'block' : 'none';
     clearTimeout(searchTimer);
@@ -974,10 +999,18 @@
     kb.style.display = 'flex';
   });
 
+  input.addEventListener('click', () => {
+    if (kb.style.display !== 'flex') {
+      renderKeyboard();
+      kb.style.display = 'flex';
+    }
+  });
+
   clearBtn.onclick = () => {
     input.value = '';
     clearBtn.style.display = 'none';
     sugBox.style.display = 'none';
+    input.focus();
   };
 </script>
 </body>
