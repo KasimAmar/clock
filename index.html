@@ -3,14 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Виджет часов</title>
+  <title>Автомобильный дашборд PWA</title>
   <style>
     :root {
-      --bg-page: #f0f2f5;
+      --bg-page: #f4f5f7;
+      --bg-sidebar: #e4ecfa;
       --bg-card: #ffffff;
       --border-card: #e5e7eb;
       --text-primary: #1f2937;
       --text-secondary: #374151;
+      --accent-blue: #2b82f6;
+      --accent-green: #10b981;
+      --accent-sun: #f59e0b;
+      --accent-moon: #9ca3af;
+      --gap-grid: 12px;
+      --radius-card: 22px;
     }
 
     * {
@@ -22,155 +29,551 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: var(--bg-page);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 16px;
+      color: var(--text-primary);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      padding: 12px;
     }
 
-    /* Карточка виджета идентичного размера (340x268 как в пропорциях) */
-    .clock-widget {
+    /* Главная сетка дашборда (пропорции как на макете) */
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 76px 340px 1fr;
+      gap: var(--gap-grid);
+      height: 100%;
+      width: 100%;
+    }
+
+    /* 1. Левая вертикальная панель навигации */
+    .sidebar {
+      background-color: var(--bg-sidebar);
+      border-radius: 24px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      height: 100%;
+    }
+
+    .nav-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      border: none;
+      background-color: rgba(255, 255, 255, 0.75);
+      color: #64748b;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background-color: #ffffff;
+    }
+
+    .nav-btn.active {
+      background-color: var(--accent-blue);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(43, 130, 246, 0.3);
+    }
+
+    /* 2. Средняя колонка виджетов */
+    .middle-column {
+      display: grid;
+      grid-template-rows: 168px 1fr 112px;
+      gap: var(--gap-grid);
+      height: 100%;
+    }
+
+    /* Верхний ряд средней колонки: Часы + Погода */
+    .top-widgets-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--gap-grid);
+      height: 100%;
+    }
+
+    /* Базовый стиль всех карточек */
+    .widget-card {
       background: var(--bg-card);
       border: 1px solid var(--border-card);
-      border-radius: 28px;
-      padding: 24px 28px;
-      width: 100%;
-      max-width: 340px;
-      min-height: 268px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      border-radius: var(--radius-card);
+      padding: 14px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      text-align: center;
-      color: var(--text-primary);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Заглушки пустых виджетов (a, b, c) */
+    .placeholder-widget {
+      color: #9ca3af;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 1px;
       user-select: none;
     }
 
+    /* --- ВИДЖЕТ ЧАСОВ --- */
     .clock-time {
-      font-size: 76px;
-      font-weight: 400;
-      letter-spacing: -2px;
-      line-height: 1.05;
-      margin-bottom: 12px;
+      font-size: 40px;
+      font-weight: 500;
+      letter-spacing: -1.5px;
+      line-height: 1;
+      margin-bottom: 6px;
       font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
     }
 
     .clock-colon {
-      display: inline-block;
       transition: opacity 0.2s ease;
+      margin: 0 1px;
     }
 
     .clock-colon.dim {
-      opacity: 0.35;
+      opacity: 0.3;
     }
 
     .clock-date {
-      font-size: 20px;
-      font-weight: 400;
+      font-size: 13px;
       color: var(--text-secondary);
-      line-height: 1.3;
+      margin-bottom: 10px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .car-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--accent-blue);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--accent-green);
+      flex-shrink: 0;
+    }
+
+    /* --- ВИДЖЕТ ПОГОДЫ --- */
+    .weather-main {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .weather-icon svg {
+      width: 34px;
+      height: 34px;
+      stroke: var(--text-primary);
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .weather-temp {
+      font-size: 32px;
+      font-weight: 400;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .weather-status {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .forecast-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .forecast-top {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+    }
+
+    .precip-prob {
+      display: inline-flex;
+      align-items: center;
+      color: var(--accent-blue);
+      font-weight: 500;
+    }
+
+    .precip-prob svg {
+      width: 9px;
+      height: 9px;
+      fill: var(--accent-blue);
+    }
+
+    .forecast-temps {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .temp-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .icon-sun {
+      width: 10px;
+      height: 10px;
+      color: var(--accent-sun);
+    }
+
+    .icon-moon {
+      width: 9px;
+      height: 9px;
+      color: var(--accent-moon);
+    }
+
+    /* 3. Правая большая зона (виджет c) */
+    .right-column {
+      height: 100%;
+    }
+
+    .widget-c {
+      height: 100%;
+      width: 100%;
+    }
+
+    .loading {
+      opacity: 0.6;
+    }
+
+    /* Адаптация под экраны поменьше */
+    @media (max-width: 900px) {
+      body {
+        overflow-y: auto;
+        height: auto;
+      }
+      .dashboard-layout {
+        grid-template-columns: 64px 1fr;
+        grid-template-rows: auto 400px;
+        height: auto;
+      }
+      .right-column {
+        grid-column: 2;
+      }
     }
   </style>
 </head>
 <body>
 
-  <main id="app" class="clock-widget">
-    <div class="clock-time" id="clock-time">
-      <span id="hours">--</span><span class="clock-colon" id="colon">:</span><span id="minutes">--</span>
-    </div>
-    <div class="clock-date" id="clock-date">Загрузка...</div>
-  </main>
+  <div class="dashboard-layout">
+    <!-- Левая панель с кнопками навигации -->
+    <aside class="sidebar" aria-label="Меню">
+      <button class="nav-btn active" title="Главная">1</button>
+      <button class="nav-btn" title="Раздел 2">2</button>
+      <button class="nav-btn" title="Раздел 3">3</button>
+      <button class="nav-btn" title="Раздел 4">4</button>
+      <button class="nav-btn" title="Раздел 5">5</button>
+      <button class="nav-btn" title="Раздел 6">6</button>
+      <button class="nav-btn" title="Раздел 7">7</button>
+    </aside>
+
+    <!-- Средняя колонка -->
+    <section class="middle-column">
+      <!-- Верхний ряд: Часы и Погода -->
+      <div class="top-widgets-row">
+        <!-- Виджет Часов -->
+        <article class="widget-card" id="clock-widget">
+          <div class="clock-time">
+            <span id="clock-hours">--</span><span class="clock-colon" id="clock-colon">:</span><span id="clock-minutes">--</span>
+          </div>
+          <div class="clock-date" id="clock-date">Загрузка...</div>
+          <div class="car-status">
+            <span class="status-dot"></span>
+            <span>Звонки через машину</span>
+          </div>
+        </article>
+
+        <!-- Виджет Погоды -->
+        <article class="widget-card loading" id="weather-widget">
+          <div class="weather-main">
+            <div class="weather-icon" id="weather-icon"></div>
+            <div class="weather-temp" id="current-temp">--°</div>
+          </div>
+          <div class="weather-status" id="weather-status">Определение...</div>
+          <div class="forecast-grid">
+            <div class="forecast-col">
+              <div class="forecast-top">
+                <span>Сегодня</span>
+                <span class="precip-prob">
+                  <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                  <span id="today-precip">--%</span>
+                </span>
+              </div>
+              <div class="forecast-temps">
+                <span class="temp-item">
+                  <svg class="icon-sun" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                  </svg>
+                  <span id="today-day">--°</span>
+                </span>
+                <span class="temp-item">
+                  <svg class="icon-moon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                  </svg>
+                  <span id="today-night">--°</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="forecast-col">
+              <div class="forecast-top">
+                <span>Завтра</span>
+                <span class="precip-prob">
+                  <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                  <span id="tomorrow-precip">--%</span>
+                </span>
+              </div>
+              <div class="forecast-temps">
+                <span class="temp-item">
+                  <svg class="icon-sun" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                  </svg>
+                  <span id="tomorrow-day">--°</span>
+                </span>
+                <span class="temp-item">
+                  <svg class="icon-moon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                  </svg>
+                  <span id="tomorrow-night">--°</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Средний квадратный виджет (a) -->
+      <article class="widget-card placeholder-widget" id="widget-a">a</article>
+
+      <!-- Нижний широкий виджет (b) -->
+      <article class="widget-card placeholder-widget" id="widget-b">b</article>
+    </section>
+
+    <!-- Правая большая колонка (c) -->
+    <main class="right-column">
+      <article class="widget-card placeholder-widget widget-c" id="widget-c">c</article>
+    </main>
+  </div>
 
   <script>
     const CONFIG = {
-      defaultTimezone: 'Europe/Minsk',
-      cacheKey: 'pwa_clock_tz_cache'
+      fallbackCity: 'Минск',
+      fallbackLat: 53.9006,
+      fallbackLon: 27.5590,
+      fallbackTz: 'Europe/Minsk',
+      cacheKey: 'pwa_car_dashboard_v1',
+      cacheTTL: 15 * 60 * 1000
     };
 
-    let activeTimezone = localStorage.getItem(CONFIG.cacheKey) || Intl.DateTimeFormat().resolvedOptions().timeZone || CONFIG.defaultTimezone;
+    let currentTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || CONFIG.fallbackTz;
 
-    // Определение часового пояса по геолокации через Open-Meteo
-    async function detectTimezoneByGeo() {
-      if (!('geolocation' in navigator)) return;
-
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          try {
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m&timezone=auto`;
-            const response = await fetch(url);
-            if (!response.ok) return;
-            const data = await response.json();
-            if (data && data.timezone) {
-              activeTimezone = data.timezone;
-              localStorage.setItem(CONFIG.cacheKey, activeTimezone);
-              updateClock();
-            }
-          } catch (err) {
-            console.warn('Не удалось определить часовой пояс по сети, используется системный/кэш:', err);
-          }
-        },
-        (err) => {
-          console.warn('Геолокация недоступна или запрещена:', err.message);
-        },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
-      );
-    }
-
-    // Обновление времени и даты в нужном часовом поясе
+    // --- ЛОГИКА ЧАСОВ ---
     function updateClock() {
       const now = new Date();
-
       try {
-        // Форматируем часы и минуты строго для activeTimezone
-        const timeFormatter = new Intl.DateTimeFormat('ru-RU', {
-          timeZone: activeTimezone,
+        const timeParts = new Intl.DateTimeFormat('ru-RU', {
+          timeZone: currentTimeZone,
           hour: '2-digit',
           minute: '2-digit',
           hour12: false
-        });
+        }).formatToParts(now);
 
-        const parts = timeFormatter.formatToParts(now);
-        const hours = parts.find(p => p.type === 'hour')?.value || '00';
-        const minutes = parts.find(p => p.type === 'minute')?.value || '00';
+        const hours = timeParts.find(p => p.type === 'hour')?.value || '00';
+        const minutes = timeParts.find(p => p.type === 'minute')?.value || '00';
 
-        document.getElementById('hours').textContent = hours;
-        document.getElementById('minutes').textContent = minutes;
+        document.getElementById('clock-hours').textContent = hours;
+        document.getElementById('clock-minutes').textContent = minutes;
+        document.getElementById('clock-colon').classList.toggle('dim', now.getSeconds() % 2 === 1);
 
-        // Плавное мигание двоеточия каждую секунду
-        const colonEl = document.getElementById('colon');
-        if (now.getSeconds() % 2 === 1) {
-          colonEl.classList.add('dim');
-        } else {
-          colonEl.classList.remove('dim');
-        }
-
-        // Форматируем дату: "Вторник, 17 ноября"
-        const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
-          timeZone: activeTimezone,
+        const dateStr = new Intl.DateTimeFormat('ru-RU', {
+          timeZone: currentTimeZone,
           weekday: 'long',
           day: 'numeric',
           month: 'long'
-        });
+        }).format(now);
 
-        let formattedDate = dateFormatter.format(now);
-        // Делаем первую букву заглавной ("вторник, 17 ноября" -> "Вторник, 17 ноября")
-        formattedDate = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
-
-        document.getElementById('clock-date').textContent = formattedDate;
+        document.getElementById('clock-date').textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
       } catch (e) {
-        // Резервный вариант при некорректной таймзоне
-        activeTimezone = CONFIG.defaultTimezone;
+        currentTimeZone = CONFIG.fallbackTz;
       }
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    // --- ЛОГИКА ПОГОДЫ ---
+    const ICONS = {
+      rain: `<svg viewBox="0 0 64 64"><path d="M18 40h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 17.5 11 11 0 0 0 18 40z"/><line x1="22" y1="47" x2="19" y2="54"/><line x1="32" y1="47" x2="29" y2="54"/><line x1="42" y1="47" x2="39" y2="54"/></svg>`,
+      clear: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12"/><line x1="32" y1="10" x2="32" y2="15"/><line x1="32" y1="49" x2="32" y2="54"/><line x1="10" y1="32" x2="15" y2="32"/><line x1="49" y1="32" x2="54" y2="32"/><line x1="16.5" y1="16.5" x2="20" y2="20"/><line x1="44" y1="44" x2="47.5" y2="47.5"/><line x1="47.5" y1="16.5" x2="44" y2="20"/><line x1="20" y1="44" x2="16.5" y2="47.5"/></svg>`,
+      cloudy: `<svg viewBox="0 0 64 64"><path d="M18 44h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 21.5 11 11 0 0 0 18 44z"/></svg>`,
+      snow: `<svg viewBox="0 0 64 64"><path d="M18 40h28a10 10 0 0 0 1.5-19.88A14 14 0 0 0 20.4 17.5 11 11 0 0 0 18 40z"/><circle cx="22" cy="49" r="1.5" fill="currentColor"/><circle cx="32" cy="52" r="1.5" fill="currentColor"/><circle cx="42" cy="49" r="1.5" fill="currentColor"/></svg>`
+    };
+
+    function parseWeatherCode(code) {
+      if (code === 0) return { label: 'Ясно', icon: ICONS.clear };
+      if ([1, 2, 3, 45, 48].includes(code)) return { label: 'Облачно', icon: ICONS.cloudy };
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: 'Снег', icon: ICONS.snow };
+      return { label: 'Дождь', icon: ICONS.rain };
+    }
+
+    function formatTemp(val) {
+      const rounded = Math.round(val);
+      return rounded > 0 ? `+${rounded}°` : `${rounded}°`;
+    }
+
+    function renderWeather(data, cityName) {
+      const current = data.current;
+      const daily = data.daily;
+      const weatherInfo = parseWeatherCode(current.weather_code);
+
+      if (data.timezone) {
+        currentTimeZone = data.timezone;
+        updateClock();
+      }
+
+      document.getElementById('weather-icon').innerHTML = weatherInfo.icon;
+      document.getElementById('current-temp').textContent = formatTemp(current.temperature_2m);
+      document.getElementById('weather-status').textContent = `${weatherInfo.label} · ${cityName}`;
+
+      document.getElementById('today-precip').textContent = `${daily.precipitation_probability_max[0]}%`;
+      document.getElementById('today-day').textContent = formatTemp(daily.temperature_2m_max[0]);
+      document.getElementById('today-night').textContent = formatTemp(daily.temperature_2m_min[0]);
+
+      document.getElementById('tomorrow-precip').textContent = `${daily.precipitation_probability_max[1]}%`;
+      document.getElementById('tomorrow-day').textContent = formatTemp(daily.temperature_2m_max[1]);
+      document.getElementById('tomorrow-night').textContent = formatTemp(daily.temperature_2m_min[1]);
+
+      document.getElementById('weather-widget').classList.remove('loading');
+    }
+
+    async function fetchCityName(lat, lon) {
+      try {
+        const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ru`);
+        if (!res.ok) return null;
+        const geo = await res.json();
+        return geo.city || geo.locality || geo.principalSubdivision || null;
+      } catch {
+        return null;
+      }
+    }
+
+    function getPosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('No geolocation'));
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 6000,
+          maximumAge: 600000
+        });
+      });
+    }
+
+    async function initDashboard() {
       updateClock();
       setInterval(updateClock, 1000);
-      detectTimezoneByGeo();
-    });
+
+      // Переключение активной кнопки в левом меню
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      const cachedRaw = localStorage.getItem(CONFIG.cacheKey);
+      let cached = null;
+      if (cachedRaw) {
+        cached = JSON.parse(cachedRaw);
+        renderWeather(cached.payload, cached.city);
+      }
+
+      let lat = CONFIG.fallbackLat;
+      let lon = CONFIG.fallbackLon;
+      let city = CONFIG.fallbackCity;
+      let isGeo = false;
+
+      try {
+        const pos = await getPosition();
+        lat = Number(pos.coords.latitude.toFixed(3));
+        lon = Number(pos.coords.longitude.toFixed(3));
+        isGeo = true;
+      } catch {
+        // Fallback на Минск
+      }
+
+      if (cached && Date.now() - cached.timestamp < CONFIG.cacheTTL && cached.lat === lat && cached.lon === lon) {
+        return;
+      }
+
+      try {
+        if (isGeo) {
+          const detectedCity = await fetchCityName(lat, lon);
+          city = detectedCity || 'Местное время';
+        }
+
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Weather API error');
+        const data = await response.json();
+
+        localStorage.setItem(CONFIG.cacheKey, JSON.stringify({
+          timestamp: Date.now(),
+          lat,
+          lon,
+          city,
+          payload: data
+        }));
+
+        renderWeather(data, city);
+      } catch {
+        if (!cached) {
+          document.getElementById('weather-status').textContent = `Нет сети · ${city}`;
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initDashboard);
   </script>
 </body>
 </html>
