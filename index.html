@@ -1031,7 +1031,8 @@
   renderSpeedDial();
 
   // --- 4. НАВИГАТОР: ТОЧНЫЙ GPS, СИНХРОННЫЙ ЗУМ, ДОЛГОЕ УДЕРЖАНИЕ, ЗАЩИТА ОТ ПОВТОРА ГОЛОСА ---
-  const map = L.map('map', {
+    const map = L.map('map', {
+    crs: L.CRS.EPSG3395, // Обязательно для точного совпадения координат Яндекс.Карт
     zoomControl: false,
     attributionControl: false,
     dragging: false,
@@ -1039,7 +1040,12 @@
     markerZoomAnimation: false
   }).setView([userLat, userLon], 16);
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  L.tileLayer('https://yandex.net{x}&y={y}&z={z}&scale=2&lang=ru_RU', {
+    subdomains: ['01', '02', '03', '04'],
+    maxZoom: 19,
+    reuseTiles: true
+  }).addTo(map);
+
 
   const carIcon = L.divIcon({
     className: 'car-marker-wrapper',
