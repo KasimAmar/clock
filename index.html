@@ -1031,7 +1031,6 @@
   renderSpeedDial();
 
   // --- 4. НАВИГАТОР: ТОЧНЫЙ GPS, СИНХРОННЫЙ ЗУМ, ДОЛГОЕ УДЕРЖАНИЕ, ЗАЩИТА ОТ ПОВТОРА ГОЛОСА ---
-    const map = L.map('map', {
       const map = L.map('map', {
     zoomControl: false,
     attributionControl: false,
@@ -1040,9 +1039,7 @@
     markerZoomAnimation: false
   }).setView([userLat, userLon], 16);
 
-  L.tileLayer('https://google.com{x}&y={y}&z={z}&hl=ru', {
-    maxZoom: 20
-  }).addTo(map);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
 
   const carIcon = L.divIcon({
     className: 'car-marker-wrapper',
