@@ -642,22 +642,22 @@
     border-radius: 10px;
   }
 
-  /* Контейнер верхней зоны: 2 строки виджетов */
+  /* Контейнер верхней половины: 3 этажа (Часы/Погода -> Блок B -> Контакты) */
   .middle-col {
     display: grid;
-    /* Блок B занимает 70% ширины (самый широкий), блок контактов — 30% */
-    grid-template-columns: 70% 1fr;
-    /* 1-я линия (часы и погода) компактнее по высоте (34%), 2-я линия (B и контакты) — 66% */
-    grid-template-rows: 34% 1fr;
-    gap: 8px;
+    grid-template-columns: 1fr;
+    /* 1. Часы и погода (узкие, 26%)
+       2. Блок B (самый широкий и крупный, 52%)
+       3. Контакты (узкая полоска на 70% меньше по высоте, 22%) */
+    grid-template-rows: 26% 52% 1fr;
+    gap: 6px;
     width: 100%;
     height: 100%;
     min-height: 0;
   }
 
-  /* 2. Часы и погода на одной линии (чуть уже по высоте) */
+  /* 2. Часы и погода на одной линии (чуть уже) */
   .top-widgets {
-    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
@@ -666,13 +666,12 @@
   }
 
   .top-widgets .widget-card {
-    padding: 6px 10px;
+    padding: 4px 10px;
     border-radius: 16px;
   }
 
-  /* 3. Вторая линия: широкий блок B (слева) и компактный блок контактов (справа) */
+  /* 3. Блок B во всю ширину экрана (самый широкий и высокий) */
   .slot-b-card {
-    grid-column: 1 / 2;
     grid-row: 2 / 3;
     width: 100%;
     height: 100%;
@@ -681,46 +680,49 @@
     padding: 10px;
   }
 
+  /* 4. Контакты строго под блоком B (компактная полоса во всю ширину) */
   .speed-dial-card {
-    grid-column: 2 / 3;
-    grid-row: 2 / 3;
+    grid-row: 3 / 4;
     width: 100%;
     height: 100%;
     min-height: 0;
-    border-radius: 18px;
-    padding: 6px;
+    border-radius: 16px;
+    padding: 4px 12px;
   }
 
-  /* Компактная сетка 2×2 для 4 контактов в узком блоке */
+  /* Компактное горизонтальное расположение кружка и имени в одну линию */
   .speed-dial-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 4px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
     width: 100%;
     height: 100%;
     align-items: center;
-    justify-items: center;
   }
 
   .contact-item {
-    gap: 2px;
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
   }
 
   .contact-avatar {
-    width: min(32cqw, 28cqh);
-    height: min(32cqw, 28cqh);
-    font-size: min(14cqw, 12cqh);
+    width: min(8cqw, 62cqh);
+    height: min(8cqw, 62cqh);
+    font-size: min(4cqw, 30cqh);
+    flex-shrink: 0;
   }
 
   .contact-badge {
-    width: 12px;
-    height: 12px;
+    width: 11px;
+    height: 11px;
+    right: -2px;
+    bottom: -2px;
   }
 
   .contact-name {
-    font-size: min(11cqw, 8.5cqh);
-    max-width: 44cqw;
+    font-size: min(3.4cqw, 26cqh);
+    max-width: 14cqw;
   }
 
   /* Нижние 50% экрана — карта навигатора */
