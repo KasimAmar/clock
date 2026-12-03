@@ -10,32 +10,34 @@
       --bg-app: #f3f4f6;
       --bg-sidebar: #e8f0fe;
       --bg-card: #ffffff;
-      --bg-overlay: rgba(255, 255, 255, 0.96);
-      --bg-sub: #f3f4f6;
+      --bg-panel: rgba(255, 255, 255, 0.96);
       --border-card: #e5e7eb;
       --text-main: #1f2937;
       --text-muted: #6b7280;
       --accent-blue: #2563eb;
       --accent-yellow: #facc15;
+      --btn-muted-bg: #f3f4f6;
       --kb-bg: rgba(243, 244, 246, 0.98);
       --kb-key: #ffffff;
       --kb-wide: #e5e7eb;
     }
 
-    body.dark-theme {
+    body.night-theme {
       --bg-app: #0d1117;
       --bg-sidebar: #161b22;
       --bg-card: #161b22;
-      --bg-overlay: rgba(22, 27, 34, 0.95);
-      --bg-sub: #21262d;
+      --bg-panel: rgba(22, 27, 34, 0.96);
       --border-card: #30363d;
       --text-main: #f0f6fc;
       --text-muted: #8b949e;
-      --accent-blue: #3b82f6;
-      --accent-yellow: #eab308;
+      --btn-muted-bg: #21262d;
       --kb-bg: rgba(22, 27, 34, 0.98);
       --kb-key: #21262d;
       --kb-wide: #30363d;
+    }
+
+    body.night-theme .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
     }
 
     * {
@@ -89,14 +91,14 @@
       transition: 0.2s;
     }
 
-    body.dark-theme .nav-btn {
+    body.night-theme .nav-btn {
       background: rgba(255, 255, 255, 0.08);
     }
 
     .nav-btn.active {
       background: var(--accent-blue);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
     }
 
     .middle-col {
@@ -130,16 +132,16 @@
     }
 
     .clock-time {
-      font-size: min(29cqw, 44cqh);
+      font-size: min(28cqw, 42cqh);
       font-weight: 400;
       line-height: 1;
       letter-spacing: -1px;
     }
 
     .clock-date {
-      font-size: min(7.2cqw, 13cqh);
+      font-size: min(7cqw, 12.5cqh);
       color: var(--text-muted);
-      margin-top: 6cqh;
+      margin-top: 5cqh;
     }
 
     .weather-top {
@@ -177,10 +179,12 @@
       color: var(--text-muted);
       font-size: min(8cqw, 14cqh);
       font-weight: 600;
-      opacity: 0.4;
     }
 
-    /* Виджет быстрого набора (в нижнем блоке в альбомной ориентации) */
+    .speed-dial-card {
+      padding: 8px 12px;
+    }
+
     .speed-dial-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -188,7 +192,6 @@
       width: 100%;
       height: 100%;
       align-items: center;
-      justify-items: center;
     }
 
     .contact-item {
@@ -196,66 +199,61 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       text-decoration: none;
       color: var(--text-main);
       cursor: pointer;
-      width: 100%;
     }
 
     .contact-avatar {
-      position: relative;
-      width: min(16cqw, 52cqh);
-      height: min(16cqw, 52cqh);
+      width: min(14cqw, 44cqh);
+      height: min(14cqw, 44cqh);
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #ffffff;
-      font-size: min(7cqw, 24cqh);
+      font-size: min(6.5cqw, 20cqh);
       font-weight: 600;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+      color: #ffffff;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
 
     .contact-avatar.empty {
-      background: var(--bg-sub);
+      background: var(--btn-muted-bg);
       color: var(--text-muted);
-      border: 1.5px dashed var(--border-card);
+      border: 1px dashed var(--border-card);
       box-shadow: none;
     }
 
     .contact-badge {
       position: absolute;
-      right: -1px;
-      bottom: -1px;
-      width: min(5.5cqw, 18cqh);
-      height: min(5.5cqw, 18cqh);
-      min-width: 14px;
-      min-height: 14px;
-      background: #22c55e;
-      border: 2px solid var(--bg-card);
+      right: -2px;
+      bottom: -2px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
+      background: #10b981;
+      border: 2px solid var(--bg-card);
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
     .contact-badge svg {
-      width: 60%;
-      height: 60%;
+      width: 9px;
+      height: 9px;
       fill: #ffffff;
     }
 
     .contact-name {
-      font-size: min(4.2cqw, 14cqh);
+      font-size: min(3.8cqw, 11cqh);
       font-weight: 500;
+      max-width: 21cqw;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 21cqw;
-      text-align: center;
     }
-    /* Правая колонка — Навигатор */
     .nav-container {
       background: var(--bg-card);
       border: 1px solid var(--border-card);
@@ -267,12 +265,11 @@
 
     .nav-container.fullscreen {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw !important;
-      height: 100svh !important;
-      border-radius: 0 !important;
-      border: none !important;
+      inset: 0;
+      width: 100vw;
+      height: 100svh;
+      border-radius: 0;
+      border: none;
       z-index: 950;
     }
 
@@ -283,7 +280,7 @@
       width: 220vmax;
       height: 220vmax;
       transform: translate(-50%, -50%) rotate(0deg);
-      transition: transform 0.35s linear;
+      transition: transform 0.3s linear;
       z-index: 1;
       touch-action: none;
     }
@@ -293,13 +290,13 @@
       height: 100%;
     }
 
-    body.dark-theme .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
-    }
-
-    .car-arrow-icon {
-      transition: transform 0.25s linear;
-      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4));
+    .car-marker-icon {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
     }
 
     .search-box {
@@ -308,7 +305,7 @@
       left: 14px;
       width: calc(100% - 115px);
       max-width: 420px;
-      background: var(--bg-overlay);
+      background: var(--bg-panel);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border-card);
       border-radius: 18px;
@@ -335,7 +332,7 @@
 
     .clear-btn {
       border: none;
-      background: var(--bg-sub);
+      background: var(--btn-muted-bg);
       color: var(--text-main);
       width: 24px;
       height: 24px;
@@ -357,7 +354,7 @@
     .suggestions {
       margin-top: 8px;
       border-top: 1px solid var(--border-card);
-      max-height: 150px;
+      max-height: 160px;
       overflow-y: auto;
       display: none;
     }
@@ -369,14 +366,12 @@
       cursor: pointer;
     }
 
-    /* Левые кнопки управления картой (+, -, весь экран) под строкой поиска */
     .left-map-controls {
       position: absolute;
-      top: 90px;
+      top: 94px;
       left: 14px;
       display: flex;
-      flex-direction: row;
-      gap: 8px;
+      gap: 6px;
       z-index: 600;
     }
 
@@ -387,22 +382,22 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       z-index: 600;
     }
 
     .speed-badge {
-      background: var(--bg-overlay);
+      background: var(--bg-panel);
       border: 1px solid var(--border-card);
       border-radius: 18px;
-      padding: 8px 12px;
+      padding: 10px 14px;
       text-align: center;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-      min-width: 72px;
+      min-width: 74px;
     }
 
     .speed-val {
-      font-size: 24px;
+      font-size: 26px;
       font-weight: 700;
       line-height: 1;
     }
@@ -414,19 +409,24 @@
     }
 
     .ctrl-btn {
-      width: 64px;
-      height: 64px;
+      width: 38px;
+      height: 38px;
+      padding: 0;
       border-radius: 50%;
       border: 1px solid var(--border-card);
-      background: var(--bg-overlay);
+      background: var(--bg-panel);
       color: var(--text-main);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
-      font-weight: 600;
+    }
+
+    .ctrl-btn svg {
+      width: 22px;
+      height: 22px;
+      display: block;
     }
 
     .ctrl-btn.active {
@@ -435,32 +435,72 @@
       border-color: var(--accent-blue);
     }
 
-    /* Модальное окно настроек контактов */
+    .bottom-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      z-index: 600;
+    }
+
+    .route-stats {
+      display: flex;
+      gap: 14px;
+      font-size: 14px;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-go { background: var(--accent-blue); color: #ffffff; }
+    .btn-reset { background: var(--btn-muted-bg); color: var(--text-main); }
+    .btn-yandex { background: var(--accent-yellow); color: #111827; }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.55);
       backdrop-filter: blur(4px);
+      z-index: 1000;
       display: none;
       align-items: flex-start;
       justify-content: center;
-      z-index: 1000;
       padding: 16px;
     }
 
     .modal-card {
       background: var(--bg-card);
       border: 1px solid var(--border-card);
-      border-radius: 24px;
+      border-radius: 22px;
       padding: 18px;
       width: 100%;
       max-width: 440px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
-      margin-top: 4px;
     }
 
     .modal-title {
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 600;
       margin-bottom: 12px;
     }
@@ -472,36 +512,31 @@
       margin-bottom: 8px;
     }
 
-    .form-input {
+    .modal-input {
       width: 100%;
-      padding: 9px 11px;
+      padding: 9px 12px;
       border-radius: 12px;
       border: 1px solid var(--border-card);
-      background: var(--bg-sub);
+      background: var(--btn-muted-bg);
       color: var(--text-main);
-      font-size: 14px;
+      font-size: 15px;
       outline: none;
       user-select: text;
-    }
-
-    .form-input:focus {
-      border-color: var(--accent-blue);
     }
 
     .modal-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 8px;
       margin-top: 12px;
     }
 
-    /* Единая виртуальная клавиатура поверх всех окон */
     .keyboard {
       position: fixed;
-      bottom: 12px;
+      bottom: 10px;
       left: 50%;
       transform: translateX(-50%);
-      width: calc(100% - 24px);
+      width: calc(100% - 20px);
       max-width: 680px;
       background: var(--kb-bg);
       backdrop-filter: blur(10px);
@@ -534,66 +569,26 @@
       cursor: pointer;
     }
 
+    .kb-key:active {
+      background: var(--accent-blue);
+      color: #ffffff;
+    }
+
     .kb-key.wide {
-      flex: 1.4;
+      flex: 1.5;
       background: var(--kb-wide);
     }
-
-    .bottom-bar {
-      position: absolute;
-      bottom: 14px;
-      left: 14px;
-      right: 14px;
-      background: var(--bg-overlay);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--border-card);
-      border-radius: 18px;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-      z-index: 600;
-    }
-
-    .route-stats {
-      display: flex;
-      gap: 14px;
-      font-size: 14px;
-    }
-
-    .action-btns {
-      display: flex;
-      gap: 8px;
-    }
-
-    .btn {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-go { background: var(--accent-blue); color: #ffffff; }
-    .btn-reset { background: var(--bg-sub); color: var(--text-main); }
-    .btn-yandex { background: var(--accent-yellow); color: #111827; }
 
     .leaflet-control-attribution, .leaflet-control-zoom {
       display: none !important;
     }
 
-    /* Адаптация под портретную ориентацию: Меню -> Часы/Погода -> Блок B -> Контакты -> Карта (50%) */
     @media (orientation: portrait) {
       .dashboard {
-        display: grid;
         grid-template-columns: 1fr;
         grid-template-rows: auto 1fr 50svh;
         gap: 8px;
         padding: 8px;
-        height: 100svh;
       }
 
       .sidebar {
@@ -612,21 +607,13 @@
       }
 
       .middle-col {
-        display: grid;
         grid-template-columns: 1fr;
         grid-template-rows: 26% 52% 1fr;
         gap: 6px;
-        width: 100%;
-        height: 100%;
-        min-height: 0;
       }
 
       .top-widgets {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
         gap: 8px;
-        height: 100%;
-        min-height: 0;
       }
 
       .top-widgets .widget-card {
@@ -636,29 +623,14 @@
 
       .slot-b-card {
         grid-row: 2 / 3;
-        width: 100%;
-        height: 100%;
-        min-height: 0;
         border-radius: 18px;
         padding: 10px;
       }
 
       .speed-dial-card {
         grid-row: 3 / 4;
-        width: 100%;
-        height: 100%;
-        min-height: 0;
         border-radius: 16px;
         padding: 4px 12px;
-      }
-
-      .speed-dial-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 8px;
-        width: 100%;
-        height: 100%;
-        align-items: center;
       }
 
       .contact-item {
@@ -677,10 +649,6 @@
       .contact-badge {
         width: 11px;
         height: 11px;
-        min-width: 11px;
-        min-height: 11px;
-        right: -2px;
-        bottom: -2px;
       }
 
       .contact-name {
@@ -689,48 +657,7 @@
       }
 
       .nav-container {
-        width: 100%;
-        height: 100%;
         border-radius: 20px;
-      }
-
-      .search-box {
-        top: 8px;
-        left: 8px;
-        width: calc(100% - 92px);
-        padding: 7px 10px;
-        border-radius: 14px;
-      }
-
-      .left-map-controls {
-        top: 76px;
-        left: 8px;
-        gap: 6px;
-      }
-
-      .right-controls {
-        top: 8px;
-        right: 8px;
-        gap: 6px;
-      }
-
-      .ctrl-btn {
-        width: 36px;
-        height: 36px;
-        font-size: 15px;
-      }
-
-      .bottom-bar {
-        bottom: 8px;
-        left: 8px;
-        right: 8px;
-        padding: 7px 10px;
-        border-radius: 14px;
-      }
-
-      .btn {
-        padding: 7px 10px;
-        font-size: 12px;
       }
     }
   </style>
@@ -775,7 +702,6 @@
       </div>
     </div>
 
-    <!-- В альбомной ориентации: сверху большой пустой блок B, снизу компактный блок контактов -->
     <div class="widget-card slot-b-card"><span class="slot-label">B</span></div>
     <div class="widget-card speed-dial-card" id="speed-dial-container"></div>
   </section>
@@ -788,17 +714,17 @@
     <div class="search-box">
       <div class="search-input-row">
         <span>🔍</span>
-        <input type="text" id="address-input" class="search-input kb-target" placeholder="Куда поедем?" inputmode="none" autocomplete="off">
+        <input type="text" id="address-input" class="search-input" placeholder="Куда поедем?" inputmode="none" autocomplete="off">
         <button class="clear-btn" id="clear-search">×</button>
       </div>
-      <div class="gps-status" id="nav-status">● Поиск GPS... Удерживайте палец на карте 0.6 сек для точки</div>
+      <div class="gps-status" id="nav-status">● Поиск GPS... Удерживайте точку на карте</div>
       <div class="suggestions" id="suggestions"></div>
     </div>
 
     <div class="left-map-controls" id="left-map-controls">
-      <button class="ctrl-btn" id="btn-zoom-in" title="Приблизить">+</button>
-      <button class="ctrl-btn" id="btn-zoom-out" title="Отдалить">−</button>
-      <button class="ctrl-btn" id="btn-fullscreen" title="На весь экран">⛶</button>
+      <button class="ctrl-btn" id="btn-zoom-in" title="Приблизить"><img src="zoom in.svg" alt="+" style="width:22px;height:22px;"></button>
+      <button class="ctrl-btn" id="btn-zoom-out" title="Отдалить"><img src="zoom out.svg" alt="-" style="width:22px;height:22px;"></button>
+      <button class="ctrl-btn" id="btn-fullscreen" title="На весь экран"><img src="full screen.svg" alt="На весь экран" style="width:22px;height:22px;"></button>
     </div>
 
     <div class="right-controls">
@@ -806,10 +732,10 @@
         <div class="speed-val" id="speed-val">0</div>
         <div class="speed-unit">км/ч</div>
       </div>
-      <button class="ctrl-btn" id="btn-theme" title="Тема: Авто">🌓</button>
-      <button class="ctrl-btn active" id="btn-voice" title="Голосовые подсказки">🔊</button>
-      <button class="ctrl-btn active" id="btn-rotate" title="Поворот карты по курсу">🧭</button>
-      <button class="ctrl-btn active" id="btn-center" title="Следить за авто">🎯</button>
+      <button class="ctrl-btn active" id="btn-voice" title="Голосовые подсказки"><img src="volume.svg" alt="Звук" style="width:22px;height:22px;"></button>
+      <button class="ctrl-btn active" id="btn-rotate" title="Поворот карты по курсу"><img src="compass .svg" alt="Компас" style="width:22px;height:22px;"></button>
+      <button class="ctrl-btn active" id="btn-center" title="Следить за авто"><img src="where.svg" alt="Где я" style="width:22px;height:22px;"></button>
+      <button class="ctrl-btn" id="btn-theme" title="Тема: Авто"><img src="auto.svg" id="theme-icon" alt="Тема" style="width:22px;height:22px;"></button>
     </div>
 
     <div class="bottom-bar">
@@ -826,128 +752,61 @@
   </main>
 </div>
 
-<!-- Модальное окно настроек контактов -->
 <div class="modal-backdrop" id="settings-modal">
   <div class="modal-card">
     <div class="modal-title">Настройки быстрого набора</div>
-    <div id="contacts-form"></div>
+    <div id="contact-forms"></div>
     <div class="modal-actions">
-      <button class="btn btn-reset" id="btn-cancel-settings">Отмена</button>
-      <button class="btn btn-go" id="btn-save-settings">Сохранить</button>
+      <button class="btn btn-reset" id="btn-close-modal">Отмена</button>
+      <button class="btn btn-go" id="btn-save-contacts">Сохранить</button>
     </div>
   </div>
 </div>
 
-<!-- Единая экранная клавиатура -->
 <div class="keyboard" id="virtual-kb"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // --- 1. ТЕМА ---
-  let themeMode = localStorage.getItem('dash_theme_mode') || 'auto';
+  // --- 1. НОЧНАЯ ТЕМА (АВТО ПО ЗАКАТУ/РАССВЕТУ) ---
+  let themeMode = localStorage.getItem('pwa_theme_mode') || 'auto';
   let sunriseTime = null, sunsetTime = null;
 
   function applyTheme() {
-    let isDark = false;
-    if (themeMode === 'dark') {
-      isDark = true;
-    } else if (themeMode === 'light') {
-      isDark = false;
-    } else {
-      const now = new Date();
+    let isNight = false;
+    const now = new Date();
+    if (themeMode === 'night') isNight = true;
+    else if (themeMode === 'day') isNight = false;
+    else {
       if (sunriseTime && sunsetTime) {
-        isDark = now < sunriseTime || now >= sunsetTime;
+        isNight = now < sunriseTime || now >= sunsetTime;
       } else {
         const h = now.getHours();
-        isDark = (h >= 19 || h < 7);
+        isNight = h >= 19 || h < 7;
       }
     }
-    document.body.classList.toggle('dark-theme', isDark);
+    document.body.classList.toggle('night-theme', isNight);
     const btn = document.getElementById('btn-theme');
-    btn.textContent = themeMode === 'auto' ? '🌓' : (themeMode === 'dark' ? '🌙' : '☀️');
+    const icon = document.getElementById('theme-icon');
+    if (themeMode === 'auto') {
+      icon.src = 'auto.svg';
+      btn.title = 'Тема: Авто';
+    } else if (themeMode === 'night') {
+      icon.src = 'night.svg';
+      btn.title = 'Тема: Ночь';
+    } else {
+      icon.src = 'day.svg';
+      btn.title = 'Тема: День';
+    }
   }
 
   document.getElementById('btn-theme').onclick = () => {
-    themeMode = themeMode === 'auto' ? 'dark' : (themeMode === 'dark' ? 'light' : 'auto');
-    localStorage.setItem('dash_theme_mode', themeMode);
+    themeMode = themeMode === 'auto' ? 'night' : themeMode === 'night' ? 'day' : 'auto';
+    localStorage.setItem('pwa_theme_mode', themeMode);
     applyTheme();
   };
   applyTheme();
   setInterval(applyTheme, 60000);
 
-  // --- 2. БЫСТРЫЙ НАБОР ---
-  const AVATAR_COLORS = ['#1b5e20', '#795548', '#1565c0', '#7b1fa2'];
-  const STORAGE_CONTACTS_KEY = 'pwa_car_speed_dial_v1';
-
-  function loadContacts() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_CONTACTS_KEY));
-      if (Array.isArray(saved) && saved.length === 4) return saved;
-    } catch (e) {}
-    return [
-      { name: '', phone: '' },
-      { name: '', phone: '' },
-      { name: '', phone: '' },
-      { name: '', phone: '' }
-    ];
-  }
-
-  function renderSpeedDial() {
-    const contacts = loadContacts();
-    const container = document.getElementById('speed-dial-container');
-    container.innerHTML = `<div class="speed-dial-grid">${contacts.map((c, idx) => {
-      const hasData = c.name.trim() || c.phone.trim();
-      if (!hasData) {
-        return `
-          <div class="contact-item" onclick="openSettingsModal()">
-            <div class="contact-avatar empty">+</div>
-            <div class="contact-name">Добавить</div>
-          </div>`;
-      }
-      const letter = (c.name.trim()[0] || '#').toUpperCase();
-      const color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
-      const cleanPhone = c.phone.replace(/[^+\d]/g, '');
-      return `
-        <a class="contact-item" href="tel:${cleanPhone}">
-          <div class="contact-avatar" style="background:${color}">
-            ${letter}
-            <span class="contact-badge">
-              <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            </span>
-          </div>
-          <div class="contact-name">${c.name || c.phone}</div>
-        </a>`;
-    }).join('')}</div>`;
-  }
-
-  function openSettingsModal() {
-    const contacts = loadContacts();
-    const form = document.getElementById('contacts-form');
-    form.innerHTML = contacts.map((c, i) => `
-      <div class="contact-form-row">
-        <input type="text" class="form-input kb-target" id="c-name-${i}" placeholder="Имя ${i + 1}" value="${c.name.replace(/"/g, '&quot;')}" inputmode="none" autocomplete="off">
-        <input type="text" class="form-input kb-target" id="c-phone-${i}" placeholder="+375..." value="${c.phone.replace(/"/g, '&quot;')}" inputmode="none" autocomplete="off">
-      </div>`).join('');
-    document.getElementById('settings-modal').style.display = 'flex';
-  }
-
-  document.getElementById('btn-settings').onclick = openSettingsModal;
-  document.getElementById('btn-cancel-settings').onclick = () => {
-    document.getElementById('settings-modal').style.display = 'none';
-    kb.style.display = 'none';
-  };
-  document.getElementById('btn-save-settings').onclick = () => {
-    const updated = [0, 1, 2, 3].map(i => ({
-      name: document.getElementById(`c-name-${i}`).value.trim(),
-      phone: document.getElementById(`c-phone-${i}`).value.trim()
-    }));
-    localStorage.setItem(STORAGE_CONTACTS_KEY, JSON.stringify(updated));
-    document.getElementById('settings-modal').style.display = 'none';
-    kb.style.display = 'none';
-    renderSpeedDial();
-  };
-  renderSpeedDial();
-
-  // --- 3. ЧАСЫ И ПОГОДА ---
+  // --- 2. ЧАСЫ И ПОГОДА ---
   let userLat = 53.9006, userLon = 27.5590;
   let userTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Minsk';
 
@@ -985,78 +844,112 @@
     }
   }
 
+  // --- 3. БЫСТРЫЙ НАБОР НОМЕРОВ ---
+  const AVATAR_COLORS = ['#10b981', '#92400e', '#2563eb', '#7c3aed'];
+  let contacts = JSON.parse(localStorage.getItem('pwa_speed_dial') || 'null') || [
+    { name: 'Мама', phone: '' },
+    { name: 'Папа', phone: '' },
+    { name: 'Жена', phone: '' },
+    { name: 'Работа', phone: '' }
+  ];
+
+  function renderSpeedDial() {
+    const box = document.getElementById('speed-dial-container');
+    box.innerHTML = '<div class="speed-dial-grid">' + contacts.map((c, i) => {
+      const hasPhone = c.phone && c.phone.trim().length > 0;
+      const letter = (c.name || '+').trim().charAt(0).toUpperCase();
+      if (!hasPhone) {
+        return `<div class="contact-item" onclick="openSettingsModal()">
+          <div class="contact-avatar empty">+</div>
+          <div class="contact-name">${c.name || 'Добавить'}</div>
+        </div>`;
+      }
+      return `<a class="contact-item" href="tel:${c.phone.replace(/[^+\d]/g, '')}">
+        <div class="contact-avatar" style="background:${AVATAR_COLORS[i % 4]}">
+          ${letter}
+          <span class="contact-badge"><svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg></span>
+        </div>
+        <div class="contact-name">${c.name}</div>
+      </a>`;
+    }).join('') + '</div>';
+  }
+  renderSpeedDial();
+
+  function openSettingsModal() {
+    const forms = document.getElementById('contact-forms');
+    forms.innerHTML = contacts.map((c, i) => `
+      <div class="contact-form-row">
+        <input type="text" class="modal-input kb-target" data-idx="${i}" data-field="name" placeholder="Имя" value="${c.name || ''}" inputmode="none">
+        <input type="text" class="modal-input kb-target" data-idx="${i}" data-field="phone" placeholder="+375..." value="${c.phone || ''}" inputmode="none">
+      </div>
+    `).join('');
+    document.getElementById('settings-modal').style.display = 'flex';
+  }
+
+  document.getElementById('btn-settings').onclick = openSettingsModal;
+  document.getElementById('btn-close-modal').onclick = () => {
+    document.getElementById('settings-modal').style.display = 'none';
+    document.getElementById('virtual-kb').style.display = 'none';
+  };
+  document.getElementById('btn-save-contacts').onclick = () => {
+    document.querySelectorAll('#contact-forms .modal-input').forEach(inp => {
+      contacts[inp.dataset.idx][inp.dataset.field] = inp.value.trim();
+    });
+    localStorage.setItem('pwa_speed_dial', JSON.stringify(contacts));
+    renderSpeedDial();
+    document.getElementById('settings-modal').style.display = 'none';
+    document.getElementById('virtual-kb').style.display = 'none';
+  };
+
   // --- 4. НАВИГАТОР ---
   const map = L.map('map', {
     zoomControl: false,
     attributionControl: false,
     dragging: false,
-    tap: false,
     zoomAnimation: false,
-    markerZoomAnimation: false,
-    fadeAnimation: false,
-    scrollWheelZoom: false,
-    doubleClickZoom: false
+    markerZoomAnimation: false
   }).setView([userLat, userLon], 16);
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
 
   const carIcon = L.divIcon({
-    className: '',
-    html: `<svg id="car-svg" class="car-arrow-icon" width="44" height="44" viewBox="0 0 48 48">
-             <polygon points="24,4 40,42 24,33 8,42" fill="#2563eb" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
-           </svg>`,
+    className: 'car-marker-icon',
+    html: `<svg id="car-arrow-svg" viewBox="0 0 48 48" width="42" height="42"><polygon points="24,4 40,42 24,33 8,42" fill="#2563eb" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/></svg>`,
     iconSize: [44, 44],
     iconAnchor: [22, 22]
   });
 
   const carMarker = L.marker([userLat, userLon], { icon: carIcon, zIndexOffset: 1000 }).addTo(map);
-  const accuracyCircle = L.circle([userLat, userLon], {
-    radius: 20, color: '#2563eb', weight: 1, fillColor: '#2563eb', fillOpacity: 0.1
-  }).addTo(map);
+  const accuracyCircle = L.circle([userLat, userLon], { radius: 20, color: '#2563eb', fillColor: '#2563eb', fillOpacity: 0.12, weight: 1 }).addTo(map);
 
-  let routeCoords = [];
-  let routePolyline = null;
-  let destMarker = null;
-  let destLatLng = null;
-  let isNavigating = false;
-  let followMode = true;
-  let autoRotate = true;
-  let voiceEnabled = true;
-  let currentMapAngle = 0;
-  let currentCarHeading = 0;
-  let hasAccurateFix = false;
-  let currentAccuracy = 50;
-
-  let isRecalculating = false;
-  let lastRecalcTime = 0;
-  let offRouteStrikes = 0;
-  let lastSpokenText = '';
-  let lastSpokenTime = 0;
+  let routeCoords = [], routePolyline = null, destMarker = null, destLatLng = null;
+  let isNavigating = false, autoRotate = true, followMode = true, voiceEnabled = true;
+  let currentBearing = 0, currentAccuracy = 50, hasGoodFix = false;
+  let isRecalculating = false, lastRecalcTime = 0, offRouteStrikes = 0;
+  let lastSpokenText = '', lastSpokenTime = 0;
 
   function syncRouteLayer() {
     if (routePolyline) routePolyline.redraw();
   }
+  map.on('zoom zoomend moveend', syncRouteLayer);
 
   function zoomAroundFocus(delta) {
-    const newZoom = Math.max(4, Math.min(19, map.getZoom() + delta));
-    const focusLatLng = followMode ? carMarker.getLatLng() : map.getCenter();
-    map.setView(focusLatLng, newZoom, { animate: false });
+    const target = followMode ? carMarker.getLatLng() : map.getCenter();
+    const nextZoom = Math.max(3, Math.min(19, map.getZoom() + delta));
+    map.setZoomAround(target, nextZoom, { animate: false });
     syncRouteLayer();
   }
 
   document.getElementById('btn-zoom-in').onclick = () => zoomAroundFocus(1);
   document.getElementById('btn-zoom-out').onclick = () => zoomAroundFocus(-1);
 
-  const navBox = document.getElementById('nav-box');
-  const btnFullscreen = document.getElementById('btn-fullscreen');
-  btnFullscreen.onclick = () => {
-    const isFull = navBox.classList.toggle('fullscreen');
-    btnFullscreen.classList.toggle('active', isFull);
-    btnFullscreen.textContent = isFull ? '✕' : '⛶';
+  document.getElementById('btn-fullscreen').onclick = () => {
+    const navBox = document.getElementById('nav-box');
+    navBox.classList.toggle('fullscreen');
     setTimeout(() => {
       map.invalidateSize({ animate: false });
       syncRouteLayer();
-    }, 50);
+    }, 100);
   };
 
   function calcBearing(lat1, lon1, lat2, lon2) {
@@ -1078,8 +971,7 @@
       const lenSq = dx * dx + dy * dy;
       let t = lenSq === 0 ? 0 : ((lon - x1) * dx + (lat - y1) * dy) / lenSq;
       t = Math.max(0, Math.min(1, t));
-      const projLat = y1 + t * dy;
-      const projLon = x1 + t * dx;
+      const projLat = y1 + t * dy, projLon = x1 + t * dx;
       const dist = map.distance([lat, lon], [projLat, projLon]);
       if (dist < minDist) {
         minDist = dist;
@@ -1091,111 +983,77 @@
     return { point: bestPoint, dist: minDist, index: bestIndex, bearing: segBearing };
   }
 
-  function updateOrientation(heading) {
-    currentCarHeading = heading;
-    const wrapper = document.getElementById('map-wrapper');
-    const svg = document.getElementById('car-svg');
-    if (autoRotate && followMode) {
-      currentMapAngle = heading;
-      wrapper.style.transform = `translate(-50%, -50%) rotate(${-heading}deg)`;
-      if (svg) svg.style.transform = `rotate(${heading}deg)`;
-    } else {
-      if (svg) svg.style.transform = `rotate(${heading}deg)`;
+  function updateOrientation(bearing) {
+    currentBearing = bearing;
+    const mapAngle = autoRotate ? -bearing : 0;
+    document.getElementById('map-wrapper').style.transform = `translate(-50%, -50%) rotate(${mapAngle}deg)`;
+    const arrowSvg = document.getElementById('car-arrow-svg');
+    if (arrowSvg) {
+      arrowSvg.style.transform = `rotate(${autoRotate ? 0 : bearing}deg)`;
     }
   }
 
-  function setFollowMode(enabled) {
-    followMode = enabled;
-    document.getElementById('btn-center').classList.toggle('active', enabled);
-    if (enabled) {
-      map.setView(carMarker.getLatLng(), map.getZoom(), { animate: false });
-      syncRouteLayer();
-      updateOrientation(currentCarHeading);
-    }
+  function speak(text) {
+    if (!voiceEnabled || !('speechSynthesis' in window)) return;
+    const now = Date.now();
+    if (text === lastSpokenText && now - lastSpokenTime < 20000) return;
+    if (window.speechSynthesis.speaking) return;
+    lastSpokenText = text;
+    lastSpokenTime = now;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU';
+    window.speechSynthesis.speak(u);
   }
 
+  // Перетаскивание карты с учетом поворота и долгое нажатие (600 мс)
   const mapWrapper = document.getElementById('map-wrapper');
-  let isDragging = false, lastX = 0, lastY = 0, longPressTimer = null;
+  let isDragging = false, lastX = 0, lastY = 0, pressTimer = null;
 
   mapWrapper.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     isDragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
-    mapWrapper.setPointerCapture(e.pointerId);
-
-    const startClientX = e.clientX;
-    const startClientY = e.clientY;
-    clearTimeout(longPressTimer);
-    longPressTimer = setTimeout(() => {
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
       if (!isDragging) return;
-      isDragging = false;
       const rect = map.getContainer().getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = startClientX - cx;
-      const dy = startClientY - cy;
-      const rad = (currentMapAngle * Math.PI) / 180;
-      const unrotX = dx * Math.cos(rad) - dy * Math.sin(rad) + rect.width / 2;
-      const unrotY = dx * Math.sin(rad) + dy * Math.cos(rad) + rect.height / 2;
-      const latlng = map.containerPointToLatLng([unrotX, unrotY]);
+      const pt = L.point(e.clientX - rect.left, e.clientY - rect.top);
+      const latlng = map.containerPointToLatLng(pt);
       if (navigator.vibrate) navigator.vibrate(40);
       buildRoute(latlng.lat, latlng.lng);
+      isDragging = false;
     }, 600);
   });
 
-  mapWrapper.addEventListener('pointermove', e => {
+  window.addEventListener('pointermove', e => {
     if (!isDragging) return;
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
     if (Math.hypot(dx, dy) > 6) {
-      clearTimeout(longPressTimer);
-      if (followMode) setFollowMode(false);
+      clearTimeout(pressTimer);
+      if (followMode) {
+        followMode = false;
+        document.getElementById('btn-center').classList.remove('active');
+      }
+      const rad = (autoRotate ? currentBearing : 0) * Math.PI / 180;
+      const rotDx = dx * Math.cos(rad) - dy * Math.sin(rad);
+      const rotDy = dx * Math.sin(rad) + dy * Math.cos(rad);
+      map.panBy([-rotDx, -rotDy], { animate: false });
+      lastX = e.clientX;
+      lastY = e.clientY;
     }
-    lastX = e.clientX;
-    lastY = e.clientY;
-
-    const rad = (currentMapAngle * Math.PI) / 180;
-    const rotDx = dx * Math.cos(rad) - dy * Math.sin(rad);
-    const rotDy = dx * Math.sin(rad) + dy * Math.cos(rad);
-    map.panBy([-rotDx, -rotDy], { animate: false });
-    syncRouteLayer();
   });
 
-  mapWrapper.addEventListener('pointerup', () => {
-    clearTimeout(longPressTimer);
+  window.addEventListener('pointerup', () => {
     isDragging = false;
+    clearTimeout(pressTimer);
   });
-
-  mapWrapper.addEventListener('pointercancel', () => {
-    clearTimeout(longPressTimer);
-    isDragging = false;
-  });
-
-  mapWrapper.addEventListener('wheel', e => {
-    e.preventDefault();
-    zoomAroundFocus(e.deltaY < 0 ? 1 : -1);
-  }, { passive: false });
-
-  function speak(text, force = false) {
-    if (!voiceEnabled || !('speechSynthesis' in window)) return;
-    const now = Date.now();
-    if (!force && text === lastSpokenText && now - lastSpokenTime < 20000) return;
-    if (!force && window.speechSynthesis.speaking) return;
-
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ru-RU';
-    window.speechSynthesis.speak(u);
-    lastSpokenText = text;
-    lastSpokenTime = now;
-  }
 
   async function buildRoute(endLat, endLon, isAutoRecalc = false) {
     if (isRecalculating) return;
     isRecalculating = true;
-    lastRecalcTime = Date.now();
     destLatLng = [endLat, endLon];
-
     if (destMarker) map.removeLayer(destMarker);
     destMarker = L.circleMarker(destLatLng, { radius: 8, color: '#ef4444', fillColor: '#ef4444', fillOpacity: 1 }).addTo(map);
 
@@ -1207,8 +1065,6 @@
 
       const route = data.routes[0];
       routeCoords = route.geometry.coordinates.map(c => [c[1], c[0]]);
-      offRouteStrikes = 0;
-
       if (routePolyline) map.removeLayer(routePolyline);
       routePolyline = L.polyline(routeCoords, { color: '#2563eb', weight: 7, opacity: 0.9 }).addTo(map);
 
@@ -1216,93 +1072,69 @@
       const mins = Math.max(1, Math.round(route.duration / 60));
       document.getElementById('stat-dist').textContent = `${km} км`;
       document.getElementById('stat-time').textContent = `${mins} мин`;
-
-      if (!isAutoRecalc) {
-        document.getElementById('nav-status').textContent = 'Маршрут готов. Нажмите «Поехали!»';
-      }
+      document.getElementById('nav-status').textContent = isAutoRecalc ? '● Маршрут перестроен' : 'Маршрут готов. Нажмите «Поехали!»';
 
       if (routeCoords.length >= 2) {
         const b = calcBearing(routeCoords[0][0], routeCoords[0][1], routeCoords[1][0], routeCoords[1][1]);
         carMarker.setLatLng(routeCoords[0]);
-        setFollowMode(true);
+        if (followMode) map.setView(routeCoords[0], 17, { animate: false });
         updateOrientation(b);
       }
     } catch (e) {
       document.getElementById('nav-status').textContent = 'Ошибка построения маршрута';
     } finally {
       isRecalculating = false;
+      lastRecalcTime = Date.now();
+      offRouteStrikes = 0;
     }
   }
 
   if ('geolocation' in navigator) {
     navigator.geolocation.watchPosition(pos => {
       const { latitude, longitude, speed, heading, accuracy } = pos.coords;
-      const acc = Math.round(accuracy || 100);
-      currentAccuracy = acc;
-
-      if (hasAccurateFix && acc > 80) {
-        document.getElementById('nav-status').textContent = `● Слабый сигнал GPS (±${acc} м)`;
+      currentAccuracy = accuracy || 50;
+      if (hasGoodFix && currentAccuracy > 80) {
+        document.getElementById('nav-status').textContent = `● Уточнение GPS (±${Math.round(currentAccuracy)} м)`;
         return;
       }
-      if (acc <= 80) hasAccurateFix = true;
+      if (currentAccuracy <= 80) hasGoodFix = true;
 
       userLat = latitude;
       userLon = longitude;
-      accuracyCircle.setLatLng([userLat, userLon]).setRadius(acc);
+      accuracyCircle.setLatLng([userLat, userLon]).setRadius(currentAccuracy);
 
       const kmh = speed ? Math.round(speed * 3.6) : 0;
       document.getElementById('speed-val').textContent = kmh;
 
-      const offRouteThreshold = Math.max(45, acc * 1.15);
-
       if (isNavigating && routeCoords.length >= 2) {
         const snapped = snapToRoute(userLat, userLon, routeCoords);
-        if (snapped && snapped.dist < offRouteThreshold) {
+        const threshold = Math.max(45, currentAccuracy * 1.15);
+        if (snapped && snapped.dist < threshold) {
           offRouteStrikes = 0;
           const remaining = [snapped.point, ...routeCoords.slice(snapped.index + 1)];
           routePolyline.setLatLngs(remaining);
           carMarker.setLatLng(snapped.point);
-          if (followMode) {
-            map.setView(snapped.point, map.getZoom(), { animate: false });
-            syncRouteLayer();
-          }
+          if (followMode) map.setView(snapped.point, map.getZoom(), { animate: false });
           updateOrientation(snapped.bearing);
-          document.getElementById('nav-status').textContent = `● Ведение по маршруту (±${acc} м)`;
-        } else if (snapped && snapped.dist >= offRouteThreshold && destLatLng) {
+          document.getElementById('nav-status').textContent = `● Ведение по маршруту (±${Math.round(currentAccuracy)} м)`;
+        } else if (snapped && snapped.dist >= threshold && destLatLng) {
           offRouteStrikes++;
-          carMarker.setLatLng([userLat, userLon]);
-          if (followMode) {
-            map.setView([userLat, userLon], map.getZoom(), { animate: false });
-            syncRouteLayer();
-          }
-          const now = Date.now();
-          if (offRouteStrikes >= 2 && !isRecalculating && now - lastRecalcTime > 18000) {
-            offRouteStrikes = 0;
-            document.getElementById('nav-status').textContent = 'Перестроение маршрута...';
+          if (offRouteStrikes >= 2 && !isRecalculating && Date.now() - lastRecalcTime > 18000) {
             speak('Перестроение маршрута');
             buildRoute(destLatLng[0], destLatLng[1], true);
           }
         }
       } else {
         carMarker.setLatLng([userLat, userLon]);
-        if (followMode) {
-          map.setView([userLat, userLon], map.getZoom(), { animate: false });
-          syncRouteLayer();
-        }
-        if (heading !== null && !isNaN(heading) && kmh > 3) {
-          updateOrientation(heading);
-        }
-        document.getElementById('nav-status').textContent = `● GPS точный (±${acc} м)`;
+        if (followMode) map.setView([userLat, userLon], map.getZoom(), { animate: false });
+        if (heading !== null && !isNaN(heading) && kmh > 3) updateOrientation(heading);
+        document.getElementById('nav-status').textContent = `● GPS точный (±${Math.round(currentAccuracy)} м)`;
       }
     }, () => {
       document.getElementById('nav-status').textContent = '● Нет сигнала GPS (Минск)';
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
 
-    navigator.geolocation.getCurrentPosition(
-      p => loadWeather(p.coords.latitude, p.coords.longitude),
-      () => loadWeather(userLat, userLon),
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 }
-    );
+    navigator.geolocation.getCurrentPosition(p => loadWeather(p.coords.latitude, p.coords.longitude), () => loadWeather(userLat, userLon));
   } else {
     loadWeather(userLat, userLon);
   }
@@ -1310,30 +1142,27 @@
   document.getElementById('btn-go').onclick = () => {
     if (!routeCoords.length) return;
     isNavigating = true;
+    followMode = true;
     autoRotate = true;
-    offRouteStrikes = 0;
+    document.getElementById('btn-center').classList.add('active');
     document.getElementById('btn-rotate').classList.add('active');
     const b = calcBearing(routeCoords[0][0], routeCoords[0][1], routeCoords[1][0], routeCoords[1][1]);
     carMarker.setLatLng(routeCoords[0]);
-    setFollowMode(true);
+    map.setView(routeCoords[0], 17, { animate: false });
     updateOrientation(b);
-    document.getElementById('nav-status').textContent = '● Ведение по маршруту запущено';
-    speak('Маршрут построен. Поехали!', true);
+    speak('Маршрут построен. Поехали!');
   };
 
   document.getElementById('btn-reset').onclick = () => {
     isNavigating = false;
     routeCoords = [];
     destLatLng = null;
-    offRouteStrikes = 0;
     if (routePolyline) map.removeLayer(routePolyline);
     if (destMarker) map.removeLayer(destMarker);
     document.getElementById('stat-dist').textContent = '—';
     document.getElementById('stat-time').textContent = '—';
     document.getElementById('nav-status').textContent = '● Маршрут сброшен';
-    currentMapAngle = 0;
-    document.getElementById('map-wrapper').style.transform = 'translate(-50%, -50%) rotate(0deg)';
-    setFollowMode(true);
+    updateOrientation(0);
   };
 
   document.getElementById('btn-yandex').onclick = () => {
@@ -1346,12 +1175,7 @@
   document.getElementById('btn-rotate').onclick = function () {
     autoRotate = !autoRotate;
     this.classList.toggle('active', autoRotate);
-    if (!autoRotate) {
-      currentMapAngle = 0;
-      document.getElementById('map-wrapper').style.transform = 'translate(-50%, -50%) rotate(0deg)';
-    } else if (followMode) {
-      updateOrientation(currentCarHeading);
-    }
+    updateOrientation(currentBearing);
   };
 
   document.getElementById('btn-voice').onclick = function () {
@@ -1359,32 +1183,35 @@
     this.classList.toggle('active', voiceEnabled);
   };
 
-  document.getElementById('btn-center').onclick = () => setFollowMode(true);
+  document.getElementById('btn-center').onclick = function () {
+    followMode = true;
+    this.classList.add('active');
+    map.setView(carMarker.getLatLng(), 17, { animate: false });
+  };
 
-  // --- 5. ЕДИНАЯ ВИРТУАЛЬНАЯ КЛАВИАТУРА ---
+  // --- 5. ПОИСК АДРЕСА И ЕДИНАЯ ВИРТУАЛЬНАЯ КЛАВИАТУРА ---
   const addrInput = document.getElementById('address-input');
   const clearBtn = document.getElementById('clear-search');
   const sugBox = document.getElementById('suggestions');
   const leftCtrls = document.getElementById('left-map-controls');
   const kb = document.getElementById('virtual-kb');
-  let activeInput = null;
-  let searchTimer = null;
-  let isEng = false;
+  let activeInput = addrInput;
+  let searchTimer = null, isEng = false;
 
   const layouts = {
     ru: [
-      ['+','1','2','3','4','5','6','7','8','9','0'],
+      ['1','2','3','4','5','6','7','8','9','0','+'],
       ['й','ц','у','к','е','н','г','ш','щ','з','х'],
       ['ф','ы','в','а','п','р','о','л','д','ж','э'],
       ['EN','я','ч','с','м','и','т','ь','б','ю','⌫'],
-      ['←', '→', 'Пробел', 'Готово']
+      ['←','→','Пробел','Готово','▼']
     ],
     en: [
-      ['+','1','2','3','4','5','6','7','8','9','0'],
+      ['1','2','3','4','5','6','7','8','9','0','+'],
       ['q','w','e','r','t','y','u','i','o','p'],
       ['a','s','d','f','g','h','j','k','l'],
       ['RU','z','x','c','v','b','n','m','⌫'],
-      ['←', '→', 'Пробел', 'Готово']
+      ['←','→','Пробел','Готово','▼']
     ]
   };
 
@@ -1396,8 +1223,7 @@
       rDiv.className = 'kb-row';
       row.forEach(key => {
         const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'kb-key' + (key.length > 1 || key === '←' || key === '→' ? ' wide' : '');
+        btn.className = 'kb-key' + (key.length > 1 ? ' wide' : '');
         btn.textContent = key;
         btn.onmousedown = e => e.preventDefault();
         btn.ontouchstart = e => { e.preventDefault(); handleKey(key); };
@@ -1409,22 +1235,17 @@
   }
 
   function handleKey(key) {
+    if (!activeInput) return;
+    if (key === '▼') { kb.style.display = 'none'; return; }
+    if (key === 'RU' || key === 'EN') { isEng = !isEng; renderKeyboard(); return; }
     if (key === 'Готово') {
       kb.style.display = 'none';
       if (activeInput === addrInput) searchAddress(addrInput.value);
       return;
     }
-    if (key === 'RU' || key === 'EN') {
-      isEng = !isEng;
-      renderKeyboard();
-      return;
-    }
-    if (!activeInput) return;
 
-    activeInput.focus();
-    const val = activeInput.value;
-    const start = activeInput.selectionStart ?? val.length;
-    const end = activeInput.selectionEnd ?? val.length;
+    const start = activeInput.selectionStart ?? activeInput.value.length;
+    const end = activeInput.selectionEnd ?? activeInput.value.length;
 
     if (key === '←') {
       const pos = Math.max(0, start - 1);
@@ -1432,24 +1253,22 @@
       return;
     }
     if (key === '→') {
-      const pos = Math.min(val.length, end + 1);
+      const pos = Math.min(activeInput.value.length, end + 1);
       activeInput.setSelectionRange(pos, pos);
       return;
     }
-
     if (key === '⌫') {
-      if (start !== end) {
-        activeInput.value = val.slice(0, start) + val.slice(end);
-        activeInput.setSelectionRange(start, start);
-      } else if (start > 0) {
-        activeInput.value = val.slice(0, start - 1) + val.slice(start);
+      if (start === end && start > 0) {
+        activeInput.value = activeInput.value.slice(0, start - 1) + activeInput.value.slice(end);
         activeInput.setSelectionRange(start - 1, start - 1);
+      } else if (start !== end) {
+        activeInput.value = activeInput.value.slice(0, start) + activeInput.value.slice(end);
+        activeInput.setSelectionRange(start, start);
       }
     } else {
-      const charToInsert = key === 'Пробел' ? ' ' : key;
-      activeInput.value = val.slice(0, start) + charToInsert + val.slice(end);
-      const newPos = start + charToInsert.length;
-      activeInput.setSelectionRange(newPos, newPos);
+      const ch = key === 'Пробел' ? ' ' : key;
+      activeInput.value = activeInput.value.slice(0, start) + ch + activeInput.value.slice(end);
+      activeInput.setSelectionRange(start + 1, start + 1);
     }
 
     if (activeInput === addrInput) {
@@ -1459,14 +1278,18 @@
     }
   }
 
-  function setSuggestionsVisible(visible) {
-    sugBox.style.display = visible ? 'block' : 'none';
-    leftCtrls.style.display = visible ? 'none' : 'flex';
-  }
+  document.addEventListener('focusin', e => {
+    if (e.target === addrInput || e.target.classList.contains('kb-target')) {
+      activeInput = e.target;
+      renderKeyboard();
+      kb.style.display = 'flex';
+    }
+  });
 
   async function searchAddress(query) {
     if (!query || query.trim().length < 3) {
-      setSuggestionsVisible(false);
+      sugBox.style.display = 'none';
+      leftCtrls.style.display = 'flex';
       return;
     }
     try {
@@ -1474,7 +1297,8 @@
       const items = await res.json();
       sugBox.innerHTML = '';
       if (!items.length) {
-        setSuggestionsVisible(false);
+        sugBox.style.display = 'none';
+        leftCtrls.style.display = 'flex';
         return;
       }
       items.forEach(item => {
@@ -1483,28 +1307,23 @@
         div.textContent = item.display_name;
         div.onclick = () => {
           addrInput.value = item.display_name.split(',')[0];
-          setSuggestionsVisible(false);
+          sugBox.style.display = 'none';
+          leftCtrls.style.display = 'flex';
           kb.style.display = 'none';
           buildRoute(parseFloat(item.lat), parseFloat(item.lon));
         };
         sugBox.appendChild(div);
       });
-      setSuggestionsVisible(true);
+      sugBox.style.display = 'block';
+      leftCtrls.style.display = 'none';
     } catch (e) {}
   }
-
-  document.addEventListener('focusin', e => {
-    if (e.target && e.target.classList.contains('kb-target')) {
-      activeInput = e.target;
-      renderKeyboard();
-      kb.style.display = 'flex';
-    }
-  });
 
   clearBtn.onclick = () => {
     addrInput.value = '';
     clearBtn.style.display = 'none';
-    setSuggestionsVisible(false);
+    sugBox.style.display = 'none';
+    leftCtrls.style.display = 'flex';
   };
 </script>
 </body>
