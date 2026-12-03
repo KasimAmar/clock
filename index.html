@@ -1032,7 +1032,7 @@
 
   // --- 4. НАВИГАТОР: ТОЧНЫЙ GPS, СИНХРОННЫЙ ЗУМ, ДОЛГОЕ УДЕРЖАНИЕ, ЗАЩИТА ОТ ПОВТОРА ГОЛОСА ---
     const map = L.map('map', {
-    crs: L.CRS.EPSG3395, // Обязательно для точного совпадения координат Яндекс.Карт
+      const map = L.map('map', {
     zoomControl: false,
     attributionControl: false,
     dragging: false,
@@ -1040,12 +1040,9 @@
     markerZoomAnimation: false
   }).setView([userLat, userLon], 16);
 
-  L.tileLayer('https://yandex.net{x}&y={y}&z={z}&scale=2&lang=ru_RU', {
-    subdomains: ['01', '02', '03', '04'],
-    maxZoom: 19,
-    reuseTiles: true
+  L.tileLayer('https://google.com{x}&y={y}&z={z}&hl=ru', {
+    maxZoom: 20
   }).addTo(map);
-
 
   const carIcon = L.divIcon({
     className: 'car-marker-wrapper',
