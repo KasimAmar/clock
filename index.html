@@ -619,14 +619,14 @@
   .dashboard {
     display: grid;
     grid-template-columns: 1fr;
-    /* Верхняя половина (панель + виджеты) = 50% экрана, карта = 50% экрана */
+    /* Верхняя половина (меню + виджеты) = 50% экрана, карта = 50% экрана */
     grid-template-rows: auto 1fr 50svh;
     gap: 8px;
     padding: 8px;
     height: 100svh;
   }
 
-  /* Верхняя панель кнопок */
+  /* 1. Верхнее меню в линию */
   .sidebar {
     flex-direction: row;
     justify-content: space-between;
@@ -642,49 +642,85 @@
     border-radius: 10px;
   }
 
-  /* Контейнер для часов, погоды, контактов и блока B (занимает всю ширину) */
+  /* Контейнер верхней зоны: 2 строки виджетов */
   .middle-col {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    /* Верхний ряд (часы/погода) ~42%, нижний ряд (Контакты + Блок B) ~58% (~30% от всего экрана) */
-    grid-template-rows: 42% 1fr;
+    /* Блок B занимает 70% ширины (самый широкий), блок контактов — 30% */
+    grid-template-columns: 70% 1fr;
+    /* 1-я линия (часы и погода) компактнее по высоте (34%), 2-я линия (B и контакты) — 66% */
+    grid-template-rows: 34% 1fr;
     gap: 8px;
     width: 100%;
     height: 100%;
     min-height: 0;
   }
 
+  /* 2. Часы и погода на одной линии (чуть уже по высоте) */
   .top-widgets {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     height: 100%;
+    min-height: 0;
   }
 
-  /* Блок контактов и блок B стоят рядом во всю ширину (по 50% ширины каждый) и занимают ~30% высоты экрана */
-  .speed-dial-card,
+  .top-widgets .widget-card {
+    padding: 6px 10px;
+    border-radius: 16px;
+  }
+
+  /* 3. Вторая линия: широкий блок B (слева) и компактный блок контактов (справа) */
   .slot-b-card {
+    grid-column: 1 / 2;
+    grid-row: 2 / 3;
     width: 100%;
     height: 100%;
     min-height: 0;
-    padding: 8px 6px;
     border-radius: 18px;
+    padding: 10px;
   }
 
-  /* Адаптация кружков быстрого набора под более компактную ширину (50% экрана) */
+  .speed-dial-card {
+    grid-column: 2 / 3;
+    grid-row: 2 / 3;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-radius: 18px;
+    padding: 6px;
+  }
+
+  /* Компактная сетка 2×2 для 4 контактов в узком блоке */
   .speed-dial-grid {
-    gap: 6px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-items: center;
+  }
+
+  .contact-item {
+    gap: 2px;
   }
 
   .contact-avatar {
-    width: min(16cqw, 36cqh);
-    height: min(16cqw, 36cqh);
-    font-size: min(7cqw, 16cqh);
+    width: min(32cqw, 28cqh);
+    height: min(32cqw, 28cqh);
+    font-size: min(14cqw, 12cqh);
+  }
+
+  .contact-badge {
+    width: 12px;
+    height: 12px;
   }
 
   .contact-name {
-    font-size: min(5.5cqw, 11cqh);
+    font-size: min(11cqw, 8.5cqh);
+    max-width: 44cqw;
   }
 
   /* Нижние 50% экрана — карта навигатора */
@@ -693,7 +729,7 @@
     height: 100%;
     border-radius: 20px;
   }
-     }
+}
   </style>
 </head>
 <body>
