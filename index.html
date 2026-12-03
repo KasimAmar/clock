@@ -1314,6 +1314,18 @@
     window.open(url, '_blank');
   };
 
+  // --- ОБРАБОТЧИКИ ЛЕВОЙ ПАНЕЛИ ---
+  document.getElementById('btn-youtube').onclick = () => {
+    window.open('https://youtube.com', '_blank');
+  };
+
+  document.getElementById('btn-ymaps-side').onclick = () => {
+    const url = destLatLng
+      ? `https://yandex.by/maps/?rtext=${userLat},${userLon}~${destLatLng[0]},${destLatLng[1]}&rtt=auto`
+      : `https://yandex.by/maps/?ll=${userLon},${userLat}&z=15`;
+    window.open(url, '_blank');
+  };
+
   document.getElementById('btn-rotate').onclick = function () {
     autoRotate = !autoRotate;
     this.classList.toggle('active', autoRotate);
